@@ -1121,7 +1121,7 @@ Business rules
   &quot;text&quot;: &quot;============================================================================================\nREJECTION ANALYSIS\nFilters:...&quot;,
   &quot;blocks&quot;: &quot;[ ... see Step 12.4 ... ]&quot;,
   &quot;rows&quot;: 22,
-  &quot;seconds&quot;: 0.139,
+  &quot;seconds&quot;: 0.16,
   &quot;title&quot;: &quot;Rejection Analysis&quot;
 }</code></pre></div><p class="mb-0">The click handler (Section 6.2) keeps <code>text</code> for <strong>Copy</strong> and <strong>Download .txt</strong> (no further server call), passes <code>blocks</code> to <code>render()</code>, and writes the status line from <code>title</code>, <code>rows</code> and <code>seconds</code>.</p></div></div><div class="step-box"><div class="step-bar">13.2 <span class="step-title">— render() — blocks become green boxes and HTML tables</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 226–310</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 226–310</span></div><pre><code class="language-javascript">function el(tag, cls, text) {
   const e = document.createElement(tag);
