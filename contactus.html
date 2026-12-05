@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Us — Optimizing RAG Pipelines</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-dark:#084298;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+    --biz-yellow:#ffc107;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  /* Sticky top nav: deep blue background, yellow font */
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{
+    display:inline-flex; align-items:center;
+    font-weight:700; font-size:2.2rem; letter-spacing:.03em;
+    color:var(--nav-yellow); text-decoration:none;
+  }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.15rem; padding:.75rem 1rem; }
+  }
+
+  .hero{
+    background:#f7f8fa;
+    padding-top:2rem;
+    padding-bottom:2rem;
+  }
+  .hero-subtitle{
+    font-size:1.25rem;
+    background:#5BF527;
+    color:#000;
+    padding:1rem 1.25rem;
+    border-radius:.375rem;
+  }
+  @media (max-width:768px){
+    .hero-subtitle{ font-size:1rem; }
+  }
+  @media (max-width:480px){
+    .hero-subtitle{ font-size:.85rem; }
+  }
+  .about-card h2{
+    color:var(--nav-blue);
+    font-size:1.35rem;
+    font-weight:700;
+    margin-top:2rem;
+    margin-bottom:.75rem;
+  }
+  .about-card h2:first-child{ margin-top:0; }
+  .about-card p{ line-height:1.7; }
+  .about-card ul{ line-height:1.7; }
+  .linkedin-btn{
+    display:inline-flex; align-items:center; gap:.5rem;
+    background:var(--nav-blue); color:#fff; font-weight:600;
+    padding:.6rem 1.25rem; border-radius:.375rem; text-decoration:none;
+  }
+  .linkedin-btn:hover{ background:#08386e; color:#fff; }
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAV -->
+<div class="topnav">
+  <a class="brand" href="index.html"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></a>
+  <div class="tagline">Optimizing RAG Pipelines</div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="container text-center">
+    <p class="lead mb-0 fst-italic fw-bold hero-subtitle">About the author behind Optimizing RAG Pipelines</p>
+  </div>
+</header>
+
+<main class="container mb-5">
+
+  <section id="contact">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 p-md-5 about-card">
+
+        <div class="text-center mb-4 d-flex flex-column flex-md-row justify-content-center gap-3">
+          <a class="linkedin-btn" href="https://www.linkedin.com/in/dayanand-menashi-04969aba/" target="_blank" rel="noopener">
+            Connect with me on LinkedIn
+          </a>
+          <a class="linkedin-btn" href="mailto:d_menashi@yahoo.com">
+            Email me: d_menashi@yahoo.com
+          </a>
+        </div>
+        <p class="text-center fst-italic text-muted mb-4">Yes, a Yahoo email in 2026. I love to hold on to old stuff — Yahoo Mail is one of them (right up there with my collection of USB flash drives I have no computer left to plug into).</p>
+
+        <h2>About Me</h2>
+        <p>I am Daya. I am a technology professional with more than 28 years of experience designing and delivering enterprise software solutions for some of the world's largest Insurance and Financial Services organizations. Over that time I have seen, again and again, that the real cost in a business is rarely a single slow program — it is the workflow around it: the hand-offs, the overnight batch windows, the manual reconciliations and the data that has to be moved, reshaped and checked before anyone can act on it.</p>
+
+        <p>My experience spans Software Engineering, Data Engineering and AI Engineering. Having worked in all three, I look at a business process end to end — from where the data originates, through how it is processed and enriched, to the decision or document it finally produces — and ask where time, money and effort are being lost along the way.</p>
+
+        <p>My software engineering background includes legacy modernization, enterprise integration, API development, distributed systems and cloud-native architectures. As a data engineer, I have designed and implemented large-scale data pipelines, integration solutions and analytics platforms. Today I combine both with AI Engineering — large language models, Retrieval-Augmented Generation and intelligent automation — to make business workflows faster, cheaper and more reliable.</p>
+
+        <h2>A Workflow Optimization Mindset</h2>
+        <p>What excites me most is taking a workflow that "works" and making it work <em>well</em>.</p>
+
+        <p>Every business workflow is ultimately a pipeline: data comes in, gets processed, and drives an outcome. The same engineering questions apply whether that pipeline is a nightly insurance batch job, a feature-engineering step for a machine learning model, or a RAG system answering questions over thousands of documents. Where is the bottleneck? What is being recomputed unnecessarily? Which step is running on a single machine when it should be distributed — or distributed when a single machine would be simpler and faster?</p>
+
+        <p>I believe optimization starts with understanding what is happening under the hood. Knowing how a tool like Pandas stores data in memory, how Spark partitions and shuffles it, or how a retrieval step chooses its context is what turns guesswork into measurable improvement.</p>
+
+        <p>Just as important, I believe every optimization must be proven, not assumed. Benchmarks, evaluation frameworks and side-by-side comparisons against the existing process are how a faster workflow earns the trust needed to replace the old one.</p>
+
+        <h2>Projects and Areas of Exploration</h2>
+        <p>My recent work explores how modern data and AI engineering can streamline real business workflows, including:</p>
+        <ul>
+          <li>Optimizing RAG pipelines — chunking, embedding, retrieval and ranking strategies that improve answer accuracy while reducing latency and cost.</li>
+          <li>Choosing the right data processing engine for each workload — Pandas, PySpark, Pandas API on Spark and Arrow-based Pandas UDFs — and knowing when each one becomes the bottleneck.</li>
+          <li>Hybrid data and ML pipelines on Databricks that use distributed processing for heavy lifting and lightweight in-memory tools for modeling, tracked end to end with MLflow.</li>
+          <li>AI-assisted modernization of COBOL batch workflows into modern Java services, preserving decades of business logic while removing operational friction.</li>
+          <li>Automating repetitive, manual steps in business processes with AI agents that work alongside people rather than around them.</li>
+          <li>Evaluation frameworks that measure whether an optimized workflow is genuinely faster, cheaper and just as correct as the one it replaces.</li>
+          <li>Data engineering foundations — high-quality pipelines, retrieval systems and scalable information architectures — that every downstream workflow depends on.</li>
+        </ul>
+        <p>Across these projects, my objective remains consistent: remove waste from business workflows without sacrificing the accuracy and trust that enterprises depend on.</p>
+
+        <h2>Passion for Optimizing Business Workflows</h2>
+        <p>I am fascinated by the moment a process that used to take all night finishes in minutes, or a report that required three teams and a spreadsheet is produced automatically and correctly. Those improvements rarely come from a single clever trick; they come from understanding the whole pipeline and applying sound engineering at each step.</p>
+
+        <p>My interests include data processing internals, distributed computing, query optimization, retrieval systems, workflow orchestration, automation with AI agents, memory and cost efficiency, and the evaluation practices that prove an improvement is real.</p>
+
+        <p>I believe the engineers who will create the most value in the coming years are those who can combine software engineering, data engineering and AI engineering to rethink how work flows through an organization — not just to automate yesterday's process, but to design a better one.</p>
+
+        <h2>Why This Blog?</h2>
+        <p>This blog is where I share practical insights from nearly three decades of enterprise software development and my ongoing exploration of how to make data and AI pipelines faster and more effective.</p>
+
+        <p>Here you'll find articles on RAG pipeline optimization, data processing with Python, Pandas and Spark, Databricks architectures, workflow automation, AI agents, software modernization, and lessons learned from building production-oriented solutions.</p>
+
+        <p>Whether you're a software engineer, data engineer, AI engineer, architect, engineering leader or business stakeholder looking to streamline how work gets done, I hope these articles give you practical ideas you can apply to your own workflows.</p>
+
+        <p>The organizations that succeed will be those that treat their business workflows as engineered systems — measured, optimized and continuously improved. That is the journey I am passionate about exploring and sharing through this blog.</p>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    <a href="contactus.html" class="text-white text-decoration-underline">Contact Us</a>
+  </div>
+</footer>
+
+</body>
+</html>

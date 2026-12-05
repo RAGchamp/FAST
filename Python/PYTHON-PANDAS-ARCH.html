@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Pandas Under the Hood — Architecture, Scale &amp; Databricks</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-light:#6ea8fe;
+    --biz-blue-dark:#084298;
+    --biz-yellow:#ffc107;
+    --biz-red:#dc3545;
+    --biz-green:#198754;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  /* Sticky top nav */
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; }
+  }
+
+  section[id]{ scroll-margin-top:84px; }
+  html{ scroll-behavior:smooth; }
+
+  .hero{
+    background:linear-gradient(120deg, var(--biz-blue-dark) 0%, var(--biz-blue) 55%, #3d8bfd 100%);
+    color:#fff;
+  }
+  .accent-blue{ border-left:5px solid var(--biz-blue); }
+  .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); }
+  .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+
+  .section-title{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding-bottom:.4rem; border-bottom:3px solid var(--biz-blue);
+    margin-bottom:1.25rem;
+  }
+  .toc-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.8rem; height:1.8rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem;
+    margin-right:.5rem; flex:none;
+  }
+  .toc-list a{ text-decoration:none; color:#212529; }
+  .toc-list a:hover{ color:var(--biz-blue); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; }
+  .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+
+  /* VS Code style dark code windows */
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{
+    background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem;
+    display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif;
+  }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+
+  .badge-tool{ background:#04264d; color:var(--nav-yellow); }
+
+  /* Step-by-step walkthrough boxes */
+  .step-box{
+    background:#e9ecef;
+    border-radius:.5rem;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.12);
+  }
+  .step-box .step-bar{
+    background:var(--nav-blue);
+    color:#5BF527;
+    font-weight:700;
+    padding:.5rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .step-box .step-bar .step-title{ font-weight:700; }
+  .step-box .step-body{ padding:1rem 1.25rem; }
+  .step-box .step-body p:last-child, .step-box .step-body ul:last-child, .step-box .step-body ol:last-child{ margin-bottom:0; }
+  .step-box .step-file{
+    font-family:'Fira Code',Consolas,Monaco,monospace;
+    font-size:.8rem;
+    margin-bottom:.7rem;
+  }
+  .step-box .step-file mark{
+    background:var(--biz-yellow);
+    color:#2b2b2b;
+    padding:.15rem .5rem;
+    border-radius:.25rem;
+    font-weight:600;
+  }
+  .step-box .step-file .arrow{ color:#6c757d; margin:0 .3rem; font-family:'Segoe UI',Roboto,sans-serif; }
+
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAV -->
+<div class="topnav">
+  <span class="brand"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></span>
+  <div class="tagline">PYTHON PANDAS UNDER THE HOOD</div>
+</div>
+
+<!-- HERO -->
+<header class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill bg-warning text-dark mb-3">Data Processing · Python · Pandas · Spark · Databricks</span>
+        <h1 class="display-6 fw-bold">Python Pandas Architecture: From DataFrame Internals to Databricks Scale</h1>
+        <p class="lead mb-0">Pandas is best understood as an <strong>in-memory data processing and analytics engine built on top of NumPy</strong>, with a Python interface that provides spreadsheet-like and database-like operations. This document walks its architecture layer by layer — data structures, the BlockManager, NumPy vectorization, Cython, ExtensionArrays and Copy-on-Write — then explains how much data it can realistically handle, and how the three ways of running "Pandas" on Databricks (regular Pandas, PySpark, and Pandas API on Spark) differ fundamentally under the hood.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container my-5">
+
+  <!-- COLOR KEY -->
+  <div class="mb-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body py-3">
+        <div class="row g-2 small text-center text-md-start">
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-blue);"></span>Blue — a core concept / execution step</div>
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-yellow);"></span>Yellow — a design note / why it's built this way</div>
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-green);"></span>Green — a recommendation / best practice</div>
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-red);"></span>Red — a limitation or trap to avoid</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <section id="toc" class="mb-5">
+    <h2 class="section-title">Table of Contents</h2>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="row toc-list">
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">0</span><a href="#overview">Overview — The Five Layers of Pandas</a></div>
+            <div class="toc-item"><span class="toc-num">1</span><a href="#structures">Core Data Structures — Series, DataFrame, Index</a></div>
+            <div class="toc-item"><span class="toc-num">2</span><a href="#blockmanager">Internal Storage — the BlockManager</a></div>
+            <div class="toc-item"><span class="toc-num">3</span><a href="#compute">Computation — NumPy, Vectorization &amp; Cython</a></div>
+            <div class="toc-item"><span class="toc-num">4</span><a href="#extension">ExtensionArray — the Plug-in Storage Layer</a></div>
+            <div class="toc-item"><span class="toc-num">5</span><a href="#cow">Memory Management &amp; Copy-on-Write</a></div>
+            <div class="toc-item"><span class="toc-num">6</span><a href="#trace">Tracing a Real Operation — GroupBy &amp; I/O</a></div>
+            <div class="toc-item"><span class="toc-num">7</span><a href="#limits">Architectural Limitations</a></div>
+          </div>
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">8</span><a href="#size">How Much Data Can Pandas Handle?</a></div>
+            <div class="toc-item"><span class="toc-num">9</span><a href="#scenario1">Databricks Scenario 1 — Regular Pandas</a></div>
+            <div class="toc-item"><span class="toc-num">10</span><a href="#scenario2">Databricks Scenario 2 — PySpark DataFrame</a></div>
+            <div class="toc-item"><span class="toc-num">11</span><a href="#scenario3">Databricks Scenario 3 — Pandas API on Spark</a></div>
+            <div class="toc-item"><span class="toc-num">12</span><a href="#side-by-side">The Three Scenarios Side by Side</a></div>
+            <div class="toc-item"><span class="toc-num">13</span><a href="#arrow">Apache Arrow, Pandas UDFs &amp; the toPandas() Trap</a></div>
+            <div class="toc-item"><span class="toc-num">14</span><a href="#ml-arch">Recommended Hybrid ML Architecture</a></div>
+            <div class="toc-item"><span class="toc-num">15</span><a href="#learn">Studying the Source &amp; Building a Micro-Pandas</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0. OVERVIEW -->
+  <section id="overview" class="mb-5">
+    <h2 class="section-title">0. Overview — The Five Layers of Pandas</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>To understand Pandas under the hood, it helps to separate its architecture into five layers:</p>
+        <ol>
+          <li><strong>Public Python API</strong> — what developers interact with (<code>read_csv</code>, <code>merge</code>, <code>groupby</code>, …).</li>
+          <li><strong>Data structures</strong> — <code>Series</code>, <code>DataFrame</code> and <code>Index</code>.</li>
+          <li><strong>Data management</strong> — how data is stored, indexed and represented.</li>
+          <li><strong>Execution engine</strong> — how operations are actually executed.</li>
+          <li><strong>Memory and performance</strong> — NumPy, Cython, native code and memory management.</li>
+        </ol>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas — conceptual layered architecture</span></div>
+          <pre><code class="language-plaintext">┌────────────────────────────────────────────────────────────────┐
+│ Application Layer                                              │
+│   Python code · Jupyter · Flask · ML applications              │
+├────────────────────────────────────────────────────────────────┤
+│ Pandas API Layer                                               │
+│   read_csv · merge · groupby · filter · sort · apply           │
+├────────────────────────────────────────────────────────────────┤
+│ Core Data Structures                                           │
+│   DataFrame · Series · Index · BlockManager                    │
+├────────────────────────────────────────────────────────────────┤
+│ Execution and Computation Layer                                │
+│   NumPy operations · Cython · native extensions · algorithms   │
+├────────────────────────────────────────────────────────────────┤
+│ Memory and Storage Layer                                       │
+│   NumPy arrays · ExtensionArrays · Arrow integration · objects  │
+└────────────────────────────────────────────────────────────────┘</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <p class="mb-0">This is a <strong>conceptual</strong> architecture, not a strict one-way execution pipeline. Many operations move between these layers, and some operations use specialized implementations that skip straight to native code.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 1. DATA STRUCTURES -->
+  <section id="structures" class="mb-5">
+    <h2 class="section-title">1. Core Data Structures — Series, DataFrame, Index</h2>
+
+    <div class="step-box">
+      <div class="step-bar">1.1 <span class="step-title">— Series: a one-dimensional labeled array</span></div>
+      <div class="step-body">
+        <div class="step-file"><mark>pandas/core/series.py</mark></div>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">series.py</span></div>
+          <pre><code class="language-python">import pandas as pd
+
+s = pd.Series(
+    [100, 200, 300],
+    index=["A", "B", "C"]
+)</code></pre>
+        </div>
+        <p>Under the hood, a <code>Series</code> maintains:</p>
+        <ul>
+          <li>An <strong>array</strong> containing the actual values.</li>
+          <li>An <strong>Index</strong> object containing the labels (<code>A</code>, <code>B</code>, <code>C</code>).</li>
+          <li><strong>Data type</strong> information (<code>dtype</code>).</li>
+          <li>Metadata and associated flags.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">1.2 <span class="step-title">— DataFrame: a two-dimensional labeled structure</span></div>
+      <div class="step-body">
+        <div class="step-file"><mark>pandas/core/frame.py</mark></div>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">dataframe.py</span></div>
+          <pre><code class="language-python">df = pd.DataFrame({
+    "Policy":  [101, 102, 103],
+    "Premium": [1000, 1500, 2000],
+    "State":   ["CT", "NY", "NJ"]
+})</code></pre>
+        </div>
+        <div class="table-responsive mb-3">
+          <table class="table table-bordered table-sm align-middle mb-0 bg-white">
+            <thead><tr><th>Policy <span class="text-muted small">(int)</span></th><th>Premium <span class="text-muted small">(int)</span></th><th>State <span class="text-muted small">(string)</span></th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>1000</td><td>CT</td></tr>
+              <tr><td>102</td><td>1500</td><td>NY</td></tr>
+              <tr><td>103</td><td>2000</td><td>NJ</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-0"><strong>A DataFrame is not simply a two-dimensional NumPy array.</strong> It manages multiple columns, potentially with different data types, while maintaining row and column labels. Each column can have its own underlying storage representation.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">1.3 <span class="step-title">— Index: labeling and locating data</span></div>
+      <div class="step-body">
+        <div class="step-file"><mark>pandas/core/indexes/</mark></div>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">index.py</span></div>
+          <pre><code class="language-python">df.loc[101]   # label-based selection
+df.iloc[0]    # position-based selection</code></pre>
+        </div>
+        <p class="mb-0">The Index is responsible for labeling and locating rows. Index structures can use specialized lookup algorithms, including <strong>hash-based</strong> and <strong>sorted-index</strong> approaches, which is why label lookups don't need to scan every row.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 2. BLOCKMANAGER -->
+  <section id="blockmanager" class="mb-5">
+    <h2 class="section-title">2. Internal Storage — the BlockManager</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>Historically, Pandas has used a component called <strong>BlockManager</strong> to organize the physical data inside a DataFrame. Instead of treating a table as one large rectangular array, BlockManager groups columns with <strong>compatible data types</strong> into physical <strong>blocks</strong>.</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">logical view vs. physical storage</span></div>
+          <pre><code class="language-plaintext">LOGICAL DATAFRAME (what you see)
+  Policy  Premium  State  RiskScore
+  101     1000     CT     80
+  102     1500     NY     65
+  103     2000     NJ     90
+
+CONCEPTUAL PHYSICAL STORAGE (what BlockManager holds)
+  ┌─────────────────────────────────────────────┐
+  │ Numeric block   Policy | Premium | RiskScore│  ← one 2-D int array
+  └─────────────────────────────────────────────┘
+  ┌───────────────────────┐
+  │ String block   State  │                        ← string-compatible storage
+  └───────────────────────┘</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="card shadow-sm accent-yellow h-100">
+          <div class="card-body">
+            <h5>Why group columns into blocks?</h5>
+            <ul class="mb-0">
+              <li>Efficient numerical operations across multiple columns at once.</li>
+              <li>Reduced overhead from managing many individual arrays.</li>
+              <li>Ability to handle heterogeneous data types in one table.</li>
+              <li>Efficient data consolidation for certain operations.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card shadow-sm accent-red h-100">
+          <div class="card-body">
+            <h5>Important version distinction</h5>
+            <p class="mb-0">BlockManager is an <strong>internal implementation detail</strong>, not a public API contract. The old <code>ArrayManager</code> experiment (one array per column) was deprecated and removed. The actual layout is more sophisticated than the illustration above — you should not assume every DataFrame uses a single uniform physical layout.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 3. COMPUTE -->
+  <section id="compute" class="mb-5">
+    <h2 class="section-title">3. Computation — NumPy, Vectorization &amp; Cython</h2>
+
+    <div class="step-box">
+      <div class="step-bar">3.1 <span class="step-title">— NumPy: the computational foundation</span></div>
+      <div class="step-body">
+        <p>Consider <code>df["Premium"] = df["Premium"] * 1.10</code>. Conceptually, Pandas:</p>
+        <ol>
+          <li>Identifies the <code>Premium</code> column.</li>
+          <li>Retrieves its underlying array.</li>
+          <li>Performs vectorized arithmetic.</li>
+          <li>Handles relevant Pandas metadata and alignment.</li>
+          <li>Updates or constructs the resulting data structure.</li>
+        </ol>
+        <p class="mb-0">The arithmetic itself runs inside NumPy's optimized native implementations — not a Python loop over every row.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">3.2 <span class="step-title">— Vectorization vs. Python loops</span></div>
+      <div class="step-body">
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">vectorization.py</span></div>
+          <pre><code class="language-python"># Python loop — one interpreter round-trip per row (slow)
+for i in range(len(df)):
+    df.loc[i, "Premium"] *= 1.10
+
+# Vectorized operation — one call, native loop over the whole array (fast)
+df["Premium"] *= 1.10</code></pre>
+        </div>
+        <p class="mb-0"><strong>Vectorization</strong> means applying an operation to an entire array rather than repeatedly invoking Python-level operations on individual elements. The second form is generally much faster.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:28%">Technology</th><th>Responsibility inside Pandas</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Python</strong></td><td>Public API, orchestration, object management</td></tr>
+              <tr><td><strong>NumPy</strong></td><td>Array storage and numerical computation</td></tr>
+              <tr><td><strong>Cython</strong></td><td>Optimized implementations of selected algorithms (<code>pandas/_libs/</code>)</td></tr>
+              <tr><td><strong>C/C++ &amp; native dependencies</strong></td><td>Low-level functionality in parts of the stack</td></tr>
+              <tr><td><strong>PyArrow</strong></td><td>Optional alternative columnar data representation and interoperability</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <h5>Why Cython?</h5>
+        <p>Cython lets developers write Python-like code that compiles into C extensions. Pandas uses it for performance-sensitive operations such as indexing and lookup, sorting, grouping, missing-value handling, and certain joins and aggregations.</p>
+        <p class="mb-0"><strong>Caveat:</strong> not every Pandas operation is implemented in Cython, and not every operation is automatically fast — <code>apply()</code> with an arbitrary Python function still runs at Python speed.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 4. EXTENSION ARRAY -->
+  <section id="extension" class="mb-5">
+    <h2 class="section-title">4. ExtensionArray — the Plug-in Storage Layer</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>NumPy's traditional dtypes don't cover every representation Pandas needs — categoricals, timezone-aware timestamps, nullable integers, periods, Arrow-backed strings. Pandas introduced the <strong>ExtensionArray</strong> abstraction to support these. Think of it as a <strong>plug-in architecture for data storage</strong>.</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas/core/arrays/</span></div>
+          <pre><code class="language-plaintext">              Pandas Series / DataFrame
+                         │
+                         ▼
+               ExtensionArray interface
+          (common interface for array operations)
+                         │
+     ┌───────────┬───────┴──────┬───────────────┐
+     ▼           ▼              ▼               ▼
+ NumPy arrays  Categorical   Datetime arrays  PyArrow arrays
+ int/float/    dictionary-   time &amp; timezone  columnar
+ boolean       like encoding support          storage</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <p class="mb-0">This abstraction makes Pandas <strong>extensible</strong> without forcing every data type into a slow, memory-hungry NumPy <code>object</code> array. You can even write your own custom types against the same interface ("Extending Pandas" in the official docs).</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 5. COW -->
+  <section id="cow" class="mb-5">
+    <h2 class="section-title">5. Memory Management &amp; Copy-on-Write</h2>
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <h5>The historical problem: view or copy?</h5>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">view_or_copy.py</span></div>
+          <pre><code class="language-python">df2 = df[["Policy", "Premium"]]
+# Does modifying df2 change df? Historically: "it depends on the operation."</code></pre>
+        </div>
+        <p class="mb-0">Depending on the operation, older Pandas might return a <strong>view</strong> (shared memory) or a <strong>copy</strong>, which led to confusing behavior and the infamous <code>SettingWithCopyWarning</code>.</p>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-green">
+      <div class="card-body">
+        <h5>The modern answer: Copy-on-Write (CoW) by default</h5>
+        <ul>
+          <li>Multiple objects can initially <strong>share</strong> underlying memory.</li>
+          <li>A modification to one object should <strong>never unexpectedly modify another</strong>.</li>
+          <li>When a shared object is modified, Pandas makes a copy <strong>only when necessary</strong>.</li>
+        </ul>
+        <p class="mb-0">Result: less unnecessary memory copying <em>and</em> more predictable behavior.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 6. TRACE -->
+  <section id="trace" class="mb-5">
+    <h2 class="section-title">6. Tracing a Real Operation — GroupBy &amp; I/O</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <h5 class="mb-3">6.1 — Average premium by state</h5>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">groupby.py</span></div>
+          <pre><code class="language-python">result = df.groupby("State")["Premium"].mean()</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">1 <span class="step-title">— API invocation</span></div>
+      <div class="step-body"><div class="step-file"><mark>pandas/core/groupby/</mark></div><p class="mb-0"><code>groupby("State")</code> identifies the grouping column.</p></div>
+    </div>
+    <div class="step-box">
+      <div class="step-bar">2 <span class="step-title">— Column extraction</span></div>
+      <div class="step-body"><p class="mb-0">Pandas retrieves the <code>State</code> and <code>Premium</code> arrays from internal storage.</p></div>
+    </div>
+    <div class="step-box">
+      <div class="step-bar">3 <span class="step-title">— Grouping engine</span></div>
+      <div class="step-body"><p class="mb-0">Builds integer <strong>group identifiers</strong> associating each row with its state.</p></div>
+    </div>
+    <div class="step-box">
+      <div class="step-bar">4 <span class="step-title">— Aggregation</span></div>
+      <div class="step-body"><div class="step-file"><mark>pandas/_libs/</mark><span class="arrow">· Cython</span></div><p class="mb-0">Computes sums and counts for each group using optimized aggregation paths where applicable.</p></div>
+    </div>
+    <div class="step-box">
+      <div class="step-bar">5 <span class="step-title">— Result construction</span></div>
+      <div class="step-body">
+        <p>Creates a new <code>Series</code> with the State labels as its Index:</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm align-middle mb-0 bg-white" style="max-width:360px">
+            <thead><tr><th>State</th><th>Average Premium</th></tr></thead>
+            <tbody><tr><td>CT</td><td>1200</td></tr><tr><td>NY</td><td>1800</td></tr><tr><td>NJ</td><td>1600</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-yellow mb-4">
+      <div class="card-body">
+        <p class="mb-0">The key design point: Pandas <strong>separates the logical operation</strong> the developer requested from the <strong>underlying algorithms</strong> used to execute it.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <h5 class="mb-3">6.2 — The I/O subsystem: what <code>read_csv</code> actually does</h5>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas/io/</span></div>
+          <pre><code class="language-python">df = pd.read_csv("policies.csv")</code></pre>
+        </div>
+        <p class="mb-0">File access → parsing the CSV structure → identifying column boundaries → inferring data types → handling missing values → constructing arrays → building the DataFrame and its Index.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:22%">Format</th><th>Typical functionality</th></tr></thead>
+            <tbody>
+              <tr><td><strong>CSV</strong></td><td>Text parsing (multiple parser engines available)</td></tr>
+              <tr><td><strong>Excel</strong></td><td>Excel file readers/writers</td></tr>
+              <tr><td><strong>Parquet</strong></td><td>Columnar storage — can skip reading unneeded columns</td></tr>
+              <tr><td><strong>JSON</strong></td><td>Structured document parsing</td></tr>
+              <tr><td><strong>SQL</strong></td><td>Database connectivity</td></tr>
+              <tr><td><strong>Feather</strong></td><td>Arrow-based interchange</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 7. LIMITATIONS -->
+  <section id="limits" class="mb-5">
+    <h2 class="section-title">7. Architectural Limitations</h2>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:28%">Limitation</th><th>Architectural reason</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Large datasets</strong></td><td>Primarily in-memory processing</td></tr>
+              <tr><td><strong>Memory consumption</strong></td><td>Multiple arrays, indexes and intermediate results</td></tr>
+              <tr><td><strong>Python loops</strong></td><td>Python interpreter overhead</td></tr>
+              <tr><td><strong>Row-oriented operations</strong></td><td>Column-oriented storage is better suited to column operations</td></tr>
+              <tr><td><strong>Expensive joins</strong></td><td>Sorting, hashing and intermediate memory allocation</td></tr>
+              <tr><td><strong>Large groupby operations</strong></td><td>Group structures and aggregation intermediates consume memory</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-red">
+      <div class="card-body">
+        <p>Example: 100 million insurance records occupying <strong>8 GB in memory</strong> — a merge could require <strong>significantly more than 8 GB</strong> because of intermediate structures and output allocations.</p>
+        <p class="mb-0">Pandas is excellent for local analytical workloads, but it is <strong>not a distributed computing engine</strong>. That gap is why Dask, Polars, PySpark and DuckDB exist in the Python data ecosystem.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 8. SIZE -->
+  <section id="size" class="mb-5">
+    <h2 class="section-title">8. How Much Data Can Pandas Handle?</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">There is <strong>no hard-coded maximum</strong> number of rows. The practical limit is set by available RAM, the number of columns, data types, the intermediate memory operations need, and whether operations create copies or extra DataFrames. Guidelines below assume a <strong>32 GB RAM</strong> machine and refer to <strong>file size on disk</strong>:</p>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-body p-0">
+            <table class="table table-bordered align-middle mb-0">
+              <thead><tr><th>Dataset size (on disk)</th><th>Practical assessment</th></tr></thead>
+              <tbody>
+                <tr><td>Under 100 MB</td><td>Easy</td></tr>
+                <tr><td>100 MB – 1 GB</td><td>Comfortable</td></tr>
+                <tr><td>1 – 3 GB</td><td>Generally suitable</td></tr>
+                <tr><td>3 – 6 GB</td><td>Requires planning</td></tr>
+                <tr><td>6 – 10 GB</td><td>Potentially problematic</td></tr>
+                <tr><td>Above 10 GB</td><td>Consider alternatives</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-body p-0">
+            <table class="table table-bordered align-middle mb-0">
+              <thead><tr><th>Your workload</th><th>Recommended technology</th></tr></thead>
+              <tbody>
+                <tr><td>100K – 1M records</td><td>Pandas</td></tr>
+                <tr><td>1M – 5M records</td><td>Pandas, depending on memory</td></tr>
+                <tr><td>5M – 20M records</td><td>Benchmark Pandas; consider Spark</td></tr>
+                <tr><td>20M – 100M records</td><td>Generally PySpark</td></tr>
+                <tr><td>100M+ records</td><td>PySpark / distributed processing</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-yellow mb-4">
+      <div class="card-body">
+        <h5>Why file size ≠ DataFrame size</h5>
+        <p>A 2 GB CSV might occupy 2 GB in memory if compactly represented (not a reliable assumption), ~4 GB because of string/object overhead and internal representations, and <strong>more</strong> during joins, sorts and groupbys. String columns are the usual culprit — converting a low-cardinality string column to <code>category</code> can reduce memory significantly.</p>
+        <p class="mb-0">These are conservative planning guidelines, not guaranteed thresholds. A 20-million-row dataset with 5 numeric columns is very different from one with 100 columns of large strings.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-green">
+      <div class="card-body">
+        <h5>Measure, don't guess</h5>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">memory_check.py</span></div>
+          <pre><code class="language-python">df = pd.read_csv("policies.csv")
+
+memory_gb = (
+    df.memory_usage(deep=True).sum()
+    / (1024 ** 3)
+)
+
+print(f"DataFrame memory: {memory_gb:.2f} GB")</code></pre>
+        </div>
+        <ul class="mb-0">
+          <li>On a 32 GB machine, aim for a DataFrame footprint of <strong>8–12 GB or less</strong> for substantial transformations.</li>
+          <li>Leave headroom for Python, NumPy, intermediate DataFrames and the operating system.</li>
+          <li>Benchmark your most memory-intensive operation before increasing dataset size.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 9. SCENARIO 1 -->
+  <section id="scenario1" class="mb-5">
+    <h2 class="section-title">9. Databricks Scenario 1 — Regular Pandas</h2>
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <p class="mb-0"><strong>Databricks does not automatically increase the capacity of a Pandas DataFrame.</strong> It increases the compute and memory available — but only if you use a processing engine that can use it. A regular Pandas DataFrame still runs on <strong>a single machine</strong>: the Databricks <strong>driver</strong>.</p>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>Running example used throughout Sections 9–12: an insurance portfolio of <strong>50 million policies × 30 columns</strong> (premium, coverage, state, claims history, risk attributes) — compute average premium by state and prepare ML features.</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scenario 1 — architecture</span></div>
+          <pre><code class="language-plaintext">Databricks Notebook / Python Application
+        │
+        ▼
+┌──────────────── Driver Node ────────────────┐
+│  Python Interpreter  (your program)         │
+│        │                                    │
+│        ▼                                    │
+│  Pandas  (DataFrame API)                    │
+│        │                                    │
+│        ▼                                    │
+│  NumPy   (array computation)                │
+│        │                                    │
+│        ▼                                    │
+│  Driver RAM  ← ENTIRE DataFrame lives here  │
+└─────────────────────────────────────────────┘
+
+Worker 1   Worker 2   Worker 3   ← idle for Pandas work</code></pre>
+        </div>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scenario1.py</span></div>
+          <pre><code class="language-python">import pandas as pd
+
+df = pd.read_parquet("/data/policies.parquet")
+result = df.groupby("State")["Premium"].mean()</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">Execution <span class="step-title">— what actually happens</span></div>
+      <div class="step-body">
+        <ol>
+          <li>Python executes your program.</li>
+          <li>Pandas reads the file.</li>
+          <li>Data is loaded into the <strong>driver's memory</strong>.</li>
+          <li>Pandas organizes the data into its internal structures (BlockManager).</li>
+          <li>NumPy and optimized Pandas routines perform calculations.</li>
+          <li>The result is returned to the Python process.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:28%">Component</th><th>Technology</th></tr></thead>
+            <tbody>
+              <tr><td>Programming language</td><td>Python</td></tr>
+              <tr><td>Data structures</td><td>Pandas DataFrame / Series</td></tr>
+              <tr><td>Numerical arrays</td><td>NumPy</td></tr>
+              <tr><td>Optimized operations</td><td>Cython / native code</td></tr>
+              <tr><td>Memory</td><td>Driver machine RAM</td></tr>
+              <tr><td>Parallelism</td><td>Single-machine, with limited operation-specific parallelism</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="mt-3 mb-0">With 50 million records, the driver must hold the entire DataFrame <em>plus</em> transformation intermediates. <strong>Adding 10 Spark workers will not help this computation.</strong></p>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 10. SCENARIO 2 -->
+  <section id="scenario2" class="mb-5">
+    <h2 class="section-title">10. Databricks Scenario 2 — PySpark DataFrame</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>This is where we move from a single-machine architecture to a <strong>distributed</strong> one. Data and computation are spread across machines.</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scenario 2 — architecture</span></div>
+          <pre><code class="language-plaintext">Python Application / Notebook
+        │
+        ▼
+PySpark API
+        │   Py4J (Python ↔ JVM communication)
+        ▼
+┌────────────────── Driver (JVM) ──────────────────┐
+│  SparkSession · Spark SQL · Catalyst · Scheduler │
+└──────────────────────┬───────────────────────────┘
+                       │  task scheduling
+      ┌────────────────┼────────────────┐
+      ▼                ▼                ▼
+┌─ Worker 1 ─┐   ┌─ Worker 2 ─┐   ┌─ Worker 3 ─┐
+│ Executor   │   │ Executor   │   │ Executor   │
+│ (JVM)      │   │ (JVM)      │   │ (JVM)      │
+│ P1  P2     │   │ P3  P4     │   │ P5  P6     │
+│ tasks      │   │ tasks      │   │ tasks      │
+└─────┬──────┘   └─────┬──────┘   └─────┬──────┘
+      └────────────────┼────────────────┘
+                       ▼
+      Cloud Storage / Delta Lake / Parquet</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.1 <span class="step-title">— PySpark is a Python interface to a JVM engine</span></div>
+      <div class="step-body">
+        <p>Spark's core engine is written primarily in <strong>Scala</strong> and runs on the <strong>JVM</strong>. When you write:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scenario2.py</span></div>
+          <pre><code class="language-python">from pyspark.sql import functions as F
+
+df = spark.read.parquet("/data/policies")
+
+result = (
+    df.groupBy("State")
+      .agg(F.avg("Premium").alias("AvgPremium"))
+)</code></pre>
+        </div>
+        <p>…you are <strong>not</strong> asking Python to process 50 million rows. Instead: Python invokes the PySpark API → PySpark talks to the Spark engine (traditionally via <strong>Py4J</strong>) → Spark builds an execution plan → the JVM engine optimizes it → tasks are distributed to executors → executors process their assigned partitions.</p>
+        <p class="mb-0">Your Python code <em>expresses</em> the computation; the Spark engine <em>executes</em> it.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.2 <span class="step-title">— Executors and workers</span></div>
+      <div class="step-body">
+        <p>An <strong>executor</strong> is a long-running Spark process on a worker node. It executes assigned tasks, processes data partitions, maintains cached data, manages execution memory, and exchanges intermediate results with other executors or the driver.</p>
+        <ul class="mb-0">
+          <li><strong>Worker</strong> = the machine providing compute resources.</li>
+          <li><strong>Executor</strong> = the Spark process running on that machine; it can run multiple tasks concurrently depending on its cores and configuration.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.3 <span class="step-title">— Partitions: the unit of parallelism</span></div>
+      <div class="step-body">
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">50M rows → 200 partitions (first 8 shown)</span></div>
+          <pre><code class="language-plaintext">Spark DataFrame (50 million records)
+              │ partitioning
+  ┌────┬────┬────┬────┬────┬────┬────┬────┐
+  │ P1 │ P2 │ P3 │ P4 │ P5 │ P6 │ P7 │ P8 │ ...  each ≈ 250K rows
+  └─┬──┴─┬──┴─┬──┴─┬──┴─┬──┴─┬──┴─┬──┴─┬──┘
+    └────┼────┘    └────┼────┘    └────┼──
+     Executor 1     Executor 2     Executor 3</code></pre>
+        </div>
+        <p class="mb-0">Each partition is a logical subset of the dataset; Spark schedules a task per partition and processes many concurrently. Scheduling is <strong>dynamic</strong> — partitions aren't permanently assigned to a given executor.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.4 <span class="step-title">— GroupBy in a distributed world: local aggregation + shuffle</span></div>
+      <div class="step-body">
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">two-phase aggregation</span></div>
+          <pre><code class="language-plaintext">PHASE 1 — local (partial) aggregation on each executor
+  Executor 1: CT 100 · NY 200
+  Executor 2: CT 150 · NY 300
+  Executor 3: CT 250 · NY 100
+                 │
+                 ▼  NETWORK SHUFFLE (same key → same executor)
+PHASE 2 — final aggregation
+  CT: (100 + 150 + 250) / 3
+  NY: (200 + 300 + 100) / 3</code></pre>
+        </div>
+        <p class="mb-0">Illustration simplified — in a real partial aggregation Spark transfers <strong>sums and counts</strong>, not raw values. A <strong>shuffle</strong> moves data between executors over the network and is expensive (network, memory, disk I/O), which is why Spark tuning focuses on partition sizing and avoiding unnecessary data movement.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.5 <span class="step-title">— Catalyst optimizer &amp; lazy evaluation</span></div>
+      <div class="step-body">
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">catalyst.py</span></div>
+          <pre><code class="language-python">df = spark.read.parquet("/data/policies")
+
+result = (
+    df.filter(df.State == "CT")
+      .select("Policy", "Premium")
+      .groupBy("Policy")
+      .sum("Premium")
+)
+
+result.show()              # ← action: execution starts HERE
+result.explain("extended")  # inspect logical → optimized → physical plans</code></pre>
+        </div>
+        <p>Spark does not execute statements immediately — it builds a <strong>logical plan</strong> and optimizes it. Here it can see that only two columns are needed and that filtering should happen before grouping. Catalyst techniques include <strong>predicate pushdown</strong>, <strong>column pruning</strong>, <strong>constant folding</strong>, <strong>join optimization</strong> and <strong>physical execution planning</strong>.</p>
+        <p class="mb-0">Execution only begins when an <strong>action</strong> (<code>show()</code>, <code>count()</code>, <code>write()</code>) requires results — this is <strong>lazy evaluation</strong>, and it's a major difference from Pandas' eager model.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 11. SCENARIO 3 -->
+  <section id="scenario3" class="mb-5">
+    <h2 class="section-title">11. Databricks Scenario 3 — Pandas API on Spark</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>This bridges two worlds: the <strong>Pandas programming experience</strong> on top of the <strong>Spark distributed execution architecture</strong>. You write code that looks like Pandas; Spark performs the computation.</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scenario 3 — architecture</span></div>
+          <pre><code class="language-plaintext">Your Python Application
+        │
+        ▼
+Pandas API on Spark  (pyspark.pandas)
+  Series · DataFrame · Index · GroupBy
+        │  translates operations into Spark operations
+        ▼
+Spark SQL / Catalyst
+  logical plan → optimization → physical plan
+        │
+  ┌─────┼─────┐
+  ▼     ▼     ▼
+Exec 1 Exec 2 Exec 3   (distributed tasks)</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">regular_pandas.py</span></div>
+          <pre><code class="language-python">import pandas as pd
+
+df = pd.read_parquet("/data/policies")
+
+result = (
+    df.groupby("State")["Premium"]
+      .mean()
+)</code></pre>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas_on_spark.py</span></div>
+          <pre><code class="language-python">import pyspark.pandas as ps
+
+df = ps.read_parquet("/data/policies")
+
+result = (
+    df.groupby("State")["Premium"]
+      .mean()
+)</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">11.1 <span class="step-title">— Almost identical code, completely different engine</span></div>
+      <div class="step-body">
+        <p>The second example does <strong>not</strong> create a conventional Pandas DataFrame in driver RAM — it creates a Spark-backed distributed DataFrame. Each call is translated:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">translation path</span></div>
+          <pre><code class="language-plaintext">Pandas-style API  →  GroupBy translation  →  Spark SQL aggregation
+                  →  Catalyst optimization →  Spark execution</code></pre>
+        </div>
+        <p class="mb-0">It therefore inherits Spark's distributed partitions, executor architecture, query optimizer, lazy evaluation and shuffle mechanism. <strong>The difference between PySpark and Pandas API on Spark is the programming interface, not the execution engine.</strong></p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-yellow mb-4">
+      <div class="card-body">
+        <h5>The Index problem</h5>
+        <p class="mb-0">Pandas is built around the <strong>Index</strong> (<code>df.loc[100]</code> = "the row labeled 100"). Spark DataFrames have <strong>no native row index</strong> — they're distributed tables of columns. Pandas API on Spark must <em>emulate</em> index semantics on top of that, which can add complexity and computation; operations needing a global ordering or generating index values across partitions can be expensive.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-red">
+      <div class="card-body">
+        <h5>Not 100% Pandas-compatible</h5>
+        <p class="mb-0">Operations depending on arbitrary Python functions, sequential row processing or exact index behavior are hard to distribute. Don't assume an existing Pandas app migrates just by changing <code>import pandas as pd</code> to <code>import pyspark.pandas as ps</code> — test compatibility <em>and</em> performance.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 12. SIDE BY SIDE -->
+  <section id="side-by-side" class="mb-5">
+    <h2 class="section-title">12. The Three Scenarios Side by Side</h2>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:22%"></th><th>Regular Pandas</th><th>PySpark</th><th>Pandas API on Spark</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Programming language</strong></td><td>Python</td><td>Python API</td><td>Python API</td></tr>
+              <tr><td><strong>Execution engine</strong></td><td>Pandas / NumPy</td><td>Spark SQL</td><td>Spark SQL</td></tr>
+              <tr><td><strong>Core execution</strong></td><td>Python + native libraries</td><td>JVM</td><td>JVM</td></tr>
+              <tr><td><strong>Data storage</strong></td><td>Driver memory</td><td>Distributed partitions</td><td>Distributed partitions</td></tr>
+              <tr><td><strong>Query optimizer</strong></td><td>No general query optimizer</td><td>Catalyst</td><td>Catalyst</td></tr>
+              <tr><td><strong>Execution model</strong></td><td>Eager</td><td>Lazy</td><td>Lazy</td></tr>
+              <tr><td><strong>Parallelism</strong></td><td>Single-machine</td><td>Distributed</td><td>Distributed</td></tr>
+              <tr><td><strong>Index</strong></td><td>Native Pandas Index</td><td>No native index</td><td>Pandas-style index (emulated)</td></tr>
+              <tr><td><strong>Dataset size</strong></td><td>Single-machine memory</td><td>Cluster resources</td><td>Cluster resources</td></tr>
+              <tr><td><strong>Pandas compatibility</strong></td><td>Full Pandas API</td><td>Different API</td><td>Substantial, not complete</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-green">
+      <div class="card-body">
+        <p class="mb-0"><strong>Central takeaway:</strong> PySpark and Pandas API on Spark share the <em>same</em> distributed execution engine. Regular Pandas has a fundamentally different execution model. Don't think of Databricks as a way to make a regular Pandas DataFrame bigger — think of it as an environment where you can move between single-machine Pandas processing and distributed Spark processing, depending on the workload.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 13. ARROW -->
+  <section id="arrow" class="mb-5">
+    <h2 class="section-title">13. Apache Arrow, Pandas UDFs &amp; the toPandas() Trap</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>Moving data between JVM-based Spark and Python normally involves serialization overhead. <strong>Apache Arrow</strong> provides an efficient <strong>columnar memory interchange format</strong> that bridges the two.</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">JVM ↔ Python bridge</span></div>
+          <pre><code class="language-plaintext">Spark Executor (JVM)          Apache Arrow              Python Worker
+distributed partitions  ──►  columnar data transfer ──►  Pandas / NumPy
+                        ◄──                         ◄──  computation</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.1 <span class="step-title">— Pandas UDFs: your Pandas logic, Spark's distribution</span></div>
+      <div class="step-body">
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas_udf.py</span></div>
+          <pre><code class="language-python">import pandas as pd
+from pyspark.sql.functions import pandas_udf
+
+@pandas_udf("double")
+def calculate_risk(premium: pd.Series) -> pd.Series:
+    return premium * 1.15</code></pre>
+        </div>
+        <ol>
+          <li>Spark distributes the records across executors.</li>
+          <li>Data is transferred to Python workers using <strong>Arrow</strong>.</li>
+          <li>Pandas operates on <strong>batches</strong> of data.</li>
+          <li>Results are returned to Spark.</li>
+          <li>Spark continues distributed processing.</li>
+        </ol>
+        <p class="mb-0">This is <strong>different</strong> from Pandas API on Spark: here you write genuine Pandas code that Spark invokes on distributed batches — ideal for incorporating an existing Python/Pandas algorithm into a distributed pipeline.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-red">
+      <div class="card-body">
+        <h5>The <code>toPandas()</code> trap</h5>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">danger.py</span></div>
+          <pre><code class="language-python">pdf = spark_df.toPandas()   # spark_df has 100 million records</code></pre>
+        </div>
+        <p class="mb-0">Spark <strong>collects the entire dataset to the driver</strong> and builds a regular Pandas DataFrame there. If it exceeds driver memory, the job fails with an out-of-memory error. Databricks recommends <code>toPandas()</code> only when the result is small enough for driver memory — filter and aggregate in Spark first.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 14. ML ARCH -->
+  <section id="ml-arch" class="mb-5">
+    <h2 class="section-title">14. Recommended Hybrid ML Architecture</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>For processing millions of insurance records in nightly ML pipelines, a hybrid architecture uses each engine where it's strongest:</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">hybrid pipeline</span></div>
+          <pre><code class="language-plaintext">Snowflake / Delta Lake          10M–100M+ source insurance records
+        │
+        ▼
+Databricks / PySpark            distributed filtering, joins, aggregations,
+        │                       feature engineering
+        ▼
+Pandas / Pandas UDFs            specialized transformations, reduced
+        │                       ML dataset (only required features/records)
+        ▼
+Scikit-learn / XGBoost          local model training and validation
+        │
+        ▼
+MLflow                          experiments, tracking, versioning, registry</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card shadow-sm accent-green h-100">
+          <div class="card-body">
+            <h5>Best of both worlds</h5>
+            <ul class="mb-0">
+              <li><strong>Spark</strong> handles large-scale data engineering.</li>
+              <li><strong>Pandas</strong> handles smaller in-memory analytical workloads.</li>
+              <li><strong>Scikit-learn</strong> handles conventional ML algorithms.</li>
+              <li><strong>MLflow</strong> manages the model lifecycle.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card shadow-sm accent-yellow h-100">
+          <div class="card-body">
+            <h5>One qualification</h5>
+            <p class="mb-0">Scikit-learn generally expects local in-memory data. If the training set is too large for one machine, consider distributed training, Spark MLlib, or algorithms built for distributed execution — rather than converting everything to Pandas.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-green mt-4">
+      <div class="card-body">
+        <h5>A useful experiment</h5>
+        <p class="mb-0">Build a small benchmark on your local 32 GB machine, then repeat it on Databricks. Measure DataFrame memory consumption, loading time, GroupBy time, join time and peak memory. That gives you an <strong>empirical threshold for your actual data</strong> instead of generic row-count rules. Official starting point: <em>Pandas — Scaling to large datasets</em>.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 15. LEARN -->
+  <section id="learn" class="mb-5">
+    <h2 class="section-title">15. Studying the Source &amp; Building a Micro-Pandas</h2>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:32%">Directory in <code>pandas-dev/pandas</code></th><th>What to investigate</th></tr></thead>
+            <tbody>
+              <tr><td><code>pandas/core/frame.py</code></td><td>DataFrame implementation</td></tr>
+              <tr><td><code>pandas/core/series.py</code></td><td>Series implementation</td></tr>
+              <tr><td><code>pandas/core/indexes/</code></td><td>Index architecture</td></tr>
+              <tr><td><code>pandas/core/internals/</code></td><td>Blocks and internal managers (BlockManager)</td></tr>
+              <tr><td><code>pandas/core/groupby/</code></td><td>Grouping and aggregation</td></tr>
+              <tr><td><code>pandas/core/reshape/</code></td><td>Merge, join, pivot</td></tr>
+              <tr><td><code>pandas/core/arrays/</code></td><td>Extension arrays</td></tr>
+              <tr><td><code>pandas/io/</code></td><td>File input/output</td></tr>
+              <tr><td><code>pandas/_libs/</code></td><td>Compiled performance-oriented components (Cython)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-4">
+        <div class="card shadow-sm accent-blue h-100"><div class="card-body">
+          <h6><span class="badge badge-tool me-1">1</span> Pandas source</h6>
+          <p class="small mb-0">DataFrame, Series, BlockManager, ExtensionArray, NumPy integration and Cython. Plus the official docs on internals, Copy-on-Write and extending Pandas.</p>
+        </div></div>
+      </div>
+      <div class="col-md-4">
+        <div class="card shadow-sm accent-blue h-100"><div class="card-body">
+          <h6><span class="badge badge-tool me-1">2</span> Apache Spark source</h6>
+          <p class="small mb-0">Catalyst, Spark SQL, DAG scheduler, task scheduler, executors, partitions and shuffle.</p>
+        </div></div>
+      </div>
+      <div class="col-md-4">
+        <div class="card shadow-sm accent-blue h-100"><div class="card-body">
+          <h6><span class="badge badge-tool me-1">3</span> Apache Arrow source</h6>
+          <p class="small mb-0">Columnar memory representation, zero-copy interchange where supported, and JVM/Python data exchange.</p>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <h5>Suggested learning approach: build a Micro-Pandas</h5>
+        <p>Rather than reading thousands of lines of source, build a small Python + NumPy implementation that reproduces the fundamental architecture:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">micro-pandas architecture</span></div>
+          <pre><code class="language-plaintext">DataFrame API       select() · filter() · groupby() · merge()
+      │
+      ▼
+DataFrame Engine    column metadata · Index · data types
+      │
+      ▼
+Storage Engine      NumPy arrays · column registry
+      │
+      ▼
+Execution Engine    filtering · hash grouping · sorting · aggregation</code></pre>
+        </div>
+        <p>Implement incrementally, comparing output and timing against real Pandas at each step:</p>
+        <ol class="mb-0">
+          <li>DataFrame construction and column storage.</li>
+          <li>Series and Index.</li>
+          <li>Filtering and vectorized arithmetic.</li>
+          <li>GroupBy and aggregation.</li>
+          <li>Merge and joins.</li>
+          <li>CSV parsing.</li>
+          <li>Memory sharing and Copy-on-Write.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <h5>The bigger engineering insight</h5>
+        <p class="mb-0">Pandas is not just a collection of data manipulation functions. It is a sophisticated <strong>data management layer</strong> that coordinates logical metadata, physical array storage, indexing, type systems and optimized execution algorithms. Understanding how those pieces interact — and where Spark and Arrow take over when a single machine isn't enough — is the real key to understanding Pandas under the hood.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    Python Data Processing — reference notes on Pandas internals, scaling limits and Databricks execution models.
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>
