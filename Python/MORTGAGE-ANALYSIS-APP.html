@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building a Mortgage Risk Analysis App with SQL and Pandas</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-light:#6ea8fe;
+    --biz-blue-dark:#084298;
+    --biz-yellow:#ffc107;
+    --biz-red:#dc3545;
+    --biz-green:#198754;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  /* Sticky top nav */
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; }
+  }
+
+  section[id]{ scroll-margin-top:84px; }
+  html{ scroll-behavior:smooth; }
+
+  .hero{
+    background:linear-gradient(120deg, var(--biz-blue-dark) 0%, var(--biz-blue) 55%, #3d8bfd 100%);
+    color:#fff;
+  }
+  .accent-blue{ border-left:5px solid var(--biz-blue); }
+  .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); }
+  .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+
+  .section-title{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding-bottom:.4rem; border-bottom:3px solid var(--biz-blue);
+    margin-bottom:1.25rem;
+  }
+  .toc-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.8rem; height:1.8rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem;
+    margin-right:.5rem; flex:none;
+  }
+  .toc-list a{ text-decoration:none; color:#212529; }
+  .toc-list a:hover{ color:var(--biz-blue); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; }
+  .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+
+  /* VS Code style dark code windows */
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{
+    background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem;
+    display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif;
+  }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+
+  .badge-tool{ background:#04264d; color:var(--nav-yellow); }
+
+  /* Step-by-step walkthrough boxes */
+  .step-box{
+    background:#e9ecef;
+    border-radius:.5rem;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.12);
+  }
+  .step-box .step-bar{
+    background:var(--nav-blue);
+    color:#5BF527;
+    font-weight:700;
+    padding:.5rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .step-box .step-bar .step-title{ font-weight:700; }
+  .step-box .step-body{ padding:1rem 1.25rem; }
+  .step-box .step-body p:last-child, .step-box .step-body ul:last-child, .step-box .step-body ol:last-child{ margin-bottom:0; }
+  .step-box .step-file{
+    font-family:'Fira Code',Consolas,Monaco,monospace;
+    font-size:.8rem;
+    margin-bottom:.7rem;
+  }
+  .step-box .step-file mark{
+    background:var(--biz-yellow);
+    color:#2b2b2b;
+    padding:.15rem .5rem;
+    border-radius:.25rem;
+    font-weight:600;
+  }
+  .step-box .step-file .arrow{ color:#6c757d; margin:0 .3rem; font-family:'Segoe UI',Roboto,sans-serif; }
+
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAV -->
+<div class="topnav">
+  <a class="brand" href="../index.html" title="Back to home"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></a>
+  <div class="tagline">MORTGAGE RISK WITH SQL + PANDAS</div>
+</div>
+
+<!-- HERO -->
+<header class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill bg-warning text-dark mb-3">Sample App · Flask · SQLite · Pandas · DuckDB</span>
+        <h1 class="display-6 fw-bold">Building a Mortgage Risk Analysis App with SQL and Pandas</h1>
+        <p class="lead mb-0">A working Flask app for a fictional mortgage company. SQLite tracks 100 synthetic mortgage applications across 11 tables, including the loan officers' own written analysis of each applicant. Choose an analysis, click <strong>Analyze Data</strong>, and SQL extracts the data while Pandas applies the underwriting rules: credit-worthiness, income stability, the chance the property's price falls, the chance the borrower loses their job, and how much of the principal the bank would lose in a foreclosure. The article then scales the same model to <strong>100,000 applicants</strong> and races plain Python, Pandas and DuckDB on it.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container my-5">
+
+  <!-- COLOR KEY -->
+  <div class="mb-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body py-3">
+        <div class="row g-2 small text-center text-md-start">
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-blue);"></span>Blue — how the app works</div>
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-yellow);"></span>Yellow — a design note / why it's built this way</div>
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-green);"></span>Green — proof / measured result</div>
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-red);"></span>Red — a problem found and fixed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <section id="toc" class="mb-5">
+    <h2 class="section-title">Table of Contents</h2>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="row toc-list">
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">0</span><a href="#overview">Overview — What the App Does</a></div>
+            <div class="toc-item"><span class="toc-num">1</span><a href="#architecture">Architecture — SQL for Data, Pandas for Rules</a></div>
+            <div class="toc-item"><span class="toc-num">2</span><a href="#database">The Database — 11 Tables</a></div>
+            <div class="toc-item"><span class="toc-num">3</span><a href="#data">Synthetic Data for 100 Applicants</a></div>
+            <div class="toc-item"><span class="toc-num">4</span><a href="#walkthrough">One Click of "Analyze Data", Step by Step</a></div>
+            <div class="toc-item"><span class="toc-num">5</span><a href="#model">The Risk Model and Business Rules</a></div>
+          </div>
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">6</span><a href="#analyses">The Six Analyses</a></div>
+            <div class="toc-item"><span class="toc-num">7</span><a href="#notes">Loan Officer Notes vs. the Model</a></div>
+            <div class="toc-item"><span class="toc-num">8</span><a href="#scale">Scale Test — 100,000 Applicants</a></div>
+            <div class="toc-item"><span class="toc-num">9</span><a href="#lessons">What Went Wrong on the Way</a></div>
+            <div class="toc-item"><span class="toc-num">10</span><a href="#run">Run It Yourself</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0. OVERVIEW -->
+  <section id="overview" class="mb-5">
+    <h2 class="section-title">0. Overview — What the App Does</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>The app answers the questions a loan officer actually asks about a mortgage applicant:</p>
+        <ul>
+          <li><strong>Credit-worthiness</strong> — score, late payments, bankruptcies, how much of their credit they use.</li>
+          <li><strong>Source of income</strong> — W-2, hourly, contract, self-employed or retired; how long in the job; how much of it is verified.</li>
+          <li><strong>Property risk</strong> — how likely local prices are to fall, given the market's trend, volatility and inventory.</li>
+          <li><strong>Job-loss risk</strong> — the chance the borrower loses their income, from their industry's layoff rate, job type, tenure and local unemployment.</li>
+          <li><strong>Foreclosure exposure</strong> — if the bank had to foreclose after a price fall, what percentage of the principal it would lose.</li>
+        </ul>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">the screen (http://127.0.0.1:5050)</span></div>
+          <pre><code class="language-plaintext">Mortgage Application Analysis
+┌──────────────────────────────────────────────────────────────────────────┐
+│ ANALYSIS   [Portfolio Overview ▾]          [Applicant: -- select -- ▾]   │
+│ FILTERS    [Status ▾] [Loan officer ▾] [State ▾]                         │
+│            [Property type ▾] [Loan type ▾] [Credit band ▾]               │
+│ SCENARIO   [Price decline if foreclosed ▾] [Job-loss environment ▾]      │
+│            ☐ Show SQL &amp; Pandas steps        ( Analyze Data ) ( Reset )   │
+│                                                                          │
+│ Portfolio Overview: 100 applications analyzed in 0.20s                   │
+│ ┌──────────────────────────────────────────────────────────────────────┐ │
+│ │ ===================================================================  │ │
+│ │ PORTFOLIO OVERVIEW                                                   │ │
+│ │ 1. Applications by status ...                                        │ │
+│ └──────────────────────────────────────────────────────────────────────┘ │
+│                                                  ( Copy ) ( Download )   │
+└──────────────────────────────────────────────────────────────────────────┘</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <p class="mb-0">All data is <strong>synthetic</strong> and the risk formulas are deliberately simplified teaching models — clear enough to read in one sitting, realistic enough to behave like the real thing (approval rates fall with credit score; a recession doubles expected loss). They are not real underwriting guidance.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 1. ARCHITECTURE -->
+  <section id="architecture" class="mb-5">
+    <h2 class="section-title">1. Architecture — SQL for Data, Pandas for Rules</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>The central design choice: let each tool do what it is best at. <strong>SQL</strong> joins eight tables and filters them inside the database. <strong>Pandas</strong> takes the result and applies the business rules as whole-column (vectorized) operations, then summarises them.</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">request flow</span></div>
+          <pre><code class="language-plaintext">Browser  ──  POST /api/analyze {analysis, filters, scenario}  ──►  app.py (Flask)
+                                                                     │
+                                                         analysis.run_analysis()
+   ┌─────────────────────────────────────────────────────────────────┤
+   │ 1. SQL     8-table JOIN, WHERE built from the filters (parameterized)
+   │ 2. SQL     every income source + its industry's layoff rate
+   │ 3. Pandas  groupby customer  → total, verified and secondary income
+   │ 4. Pandas  merge income onto the applications
+   │ 5. Pandas  compute_metrics() → payment, DTI, LTV, reserves, job-loss and
+   │            price-fall odds, foreclosure loss, default probability, grade
+   │ 6. Pandas  apply_rules()     → 8 hard rules + 9 warnings, decision, reasons
+   │ 7. SQL     loan officer notes (Notes Review / Applicant report)
+   │ 8. Pandas  groupby / crosstab / pivot_table → formatted text report
+   └─────────────────────────────────────────────────────────────────┐
+                                                                     ▼
+Browser  ◄──  {text, rows, seconds}  ── shown in the text box</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:26%">File</th><th>Role</th></tr></thead>
+            <tbody>
+              <tr><td><code>app.py</code></td><td>Flask routes; builds the database on first run</td></tr>
+              <tr><td><code>analysis.py</code></td><td>The engine — SQL queries, <code>compute_metrics</code>, <code>apply_rules</code>, six reports, and a <code>Trace</code> that records every SQL and Pandas step</td></tr>
+              <tr><td><code>seed_data.py</code></td><td>Synthetic data generator; decides each application with the same rules engine</td></tr>
+              <tr><td><code>db.py</code></td><td>Schema (11 tables, constraints, indexes) and connection helpers</td></tr>
+              <tr><td><code>config.py</code></td><td>Every underwriting threshold and model parameter in one place</td></tr>
+              <tr><td><code>scale_test.py</code></td><td>The 100,000-applicant benchmark (Section 8)</td></tr>
+              <tr><td><code>templates/index.html</code></td><td>The single-page UI</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 2. DATABASE -->
+  <section id="database" class="mb-5">
+    <h2 class="section-title">2. The Database — 11 Tables</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">data/mortgage.db — relationships</span></div>
+          <pre><code class="language-plaintext">loan_officers ───────────┐
+loan_products ───────────┤
+                         ▼
+customers ──────► mortgage_applications ◄────── properties ──► market_conditions
+   │                     │
+   ├─► employment ──► industry_risk          mortgage_notes (1..n per application,
+   ├─► credit_profiles                         written by the loan officer)
+   └─► assets</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:24%">Table</th><th style="width:10%">Rows</th><th>Holds</th></tr></thead>
+            <tbody>
+              <tr><td><code>mortgage_applications</code></td><td>100</td><td>Loan amount, down payment, rate, occupancy, <strong>status</strong> (<code>Open</code> / <code>Closed-Accepted</code> / <code>Closed-Rejected</code>), decision date, <strong>reject reason</strong></td></tr>
+              <tr><td><code>mortgage_notes</code></td><td>221</td><td>The loan officer's analysis: Risk Assessment, Follow-up and Decision notes</td></tr>
+              <tr><td><code>customers</code></td><td>100</td><td>Applicant demographics, first-time buyer flag</td></tr>
+              <tr><td><code>employment</code></td><td>123</td><td>Every income source — about 20% of applicants have a side income</td></tr>
+              <tr><td><code>credit_profiles</code></td><td>100</td><td>Score, bureau, late payments, bankruptcies, utilization, existing debts</td></tr>
+              <tr><td><code>assets</code></td><td>100</td><td>Checking, savings, retirement, gift funds</td></tr>
+              <tr><td><code>properties</code></td><td>100</td><td>Price, appraisal, type, year built, flood zone, HOA</td></tr>
+              <tr><td><code>market_conditions</code></td><td>14</td><td>Per city: 12-month price change, volatility 1–10, months of inventory, local unemployment</td></tr>
+              <tr><td><code>industry_risk</code></td><td>13</td><td>Annual layoff rate and cyclicality per industry</td></tr>
+              <tr><td><code>loan_products</code></td><td>5</td><td>Conventional 30Y/15Y/ARM, FHA, Jumbo — each with its own score, LTV and DTI limits</td></tr>
+              <tr><td><code>loan_officers</code></td><td>6</td><td>Name, branch, NMLS id; each covers a territory of states</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <h5>The database enforces the business meaning of a status</h5>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">db.py — mortgage_applications constraints</span></div>
+          <pre><code class="language-sql">status TEXT NOT NULL CHECK (status IN ('Open', 'Closed-Accepted', 'Closed-Rejected')),
+CHECK ((status = 'Closed-Rejected') = (reject_reason IS NOT NULL)),
+CHECK ((status = 'Open') = (decision_date IS NULL))</code></pre>
+        </div>
+        <p class="mb-0">A rejected application <em>must</em> have a reason, and only rejected ones may. An open application <em>cannot</em> have a decision date. Bad data is refused at the door instead of being discovered in a report.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 3. DATA -->
+  <section id="data" class="mb-5">
+    <h2 class="section-title">3. Synthetic Data for 100 Applicants</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p><code>seed_data.py</code> generates the data with a fixed random seed, so every rebuild produces the same 100 applicants:</p>
+        <ul class="mb-0">
+          <li><strong>14 housing markets</strong> from calm (Hartford, Pittsburgh — prices rising, volatility 2/10) to risky (Cape Coral −8.5% a year, Austin −6.1%, Miami and San Francisco at volatility 8–9/10).</li>
+          <li><strong>Jobs</strong> across 12 industries plus retirees, from defensive (government, healthcare) to highly cyclical (construction, hospitality).</li>
+          <li><strong>Credit scores</strong> centred on 712; late payments and bankruptcies are more common lower down.</li>
+          <li><strong>Loans</strong> priced like a real lender would — Jumbo above the conforming limit, FHA for lower scores or 3.5% down, higher rates for weaker credit, LTV above 80% and investment properties.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <h5>Statuses are decided by the app's own rules engine</h5>
+        <p>The 30 most recent applications stay <strong>Open</strong>. The other 70 are run through <code>analysis.apply_rules()</code> — the same code the app uses — so every reject reason really matches the applicant's data. Three more rejections are <strong>officer judgement calls</strong> the rules cannot see (undocumented down-payment funds, missing tax transcripts, foundation damage).</p>
+        <p class="mb-0">Result: <strong>39 Closed-Accepted, 31 Closed-Rejected, 30 Open</strong>, with eight different kinds of reject reason.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 4. WALKTHROUGH -->
+  <section id="walkthrough" class="mb-5">
+    <h2 class="section-title">4. One Click of "Analyze Data", Step by Step</h2>
+
+    <div class="step-box">
+      <div class="step-bar">4.1 <span class="step-title">— SQL extracts and filters</span></div>
+      <div class="step-body">
+        <div class="step-file"><mark>analysis.py</mark><span class="arrow">· build_where() + pd.read_sql_query()</span></div>
+        <p>The filters on the screen become a <strong>parameterized</strong> <code>WHERE</code> clause — values are passed separately, never pasted into the SQL text:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py</span></div>
+          <pre><code class="language-python">def build_where(filters):
+    clauses, params = [], []
+    for key, column in (("status", "a.status"), ("officer_id", "a.officer_id"),
+                        ("state", "m.state"), ("property_type", "p.property_type"),
+                        ("loan_type", "lp.loan_type"), ("application_id", "a.application_id")):
+        value = filters.get(key)
+        if value not in (None, ""):
+            clauses.append(f"{column} = ?")
+            params.append(value)
+    return ("WHERE " + "\n  AND ".join(clauses)) if clauses else "", params
+
+apps = pd.read_sql_query(APPLICATIONS_SQL.format(where=where), conn, params=params)</code></pre>
+        </div>
+        <p class="mb-0"><code>APPLICATIONS_SQL</code> joins applications to customers, credit, assets, properties, markets, products and officers — one row per application, 48 columns.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">4.2 <span class="step-title">— Pandas rolls income up to one row per applicant</span></div>
+      <div class="step-body">
+        <div class="step-file"><mark>analysis.py</mark><span class="arrow">· income_summary()</span></div>
+        <p>An applicant can have several income sources. <code>groupby</code> collapses them, then <code>merge</code> attaches the totals to the applications:</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py</span></div>
+          <pre><code class="language-python">emp = emp.assign(verified_income=emp["annual_income"].where(emp["income_verified"] == 1, 0.0))
+totals = emp.groupby("customer_id").agg(
+    total_income=("annual_income", "sum"),
+    verified_income=("verified_income", "sum"),
+    income_sources=("employment_id", "count"),
+)
+df = apps.merge(income_summary(emp), on="customer_id", how="left")</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">4.3 <span class="step-title">— Pandas computes the risk model, a column at a time</span></div>
+      <div class="step-body">
+        <div class="step-file"><mark>analysis.py</mark><span class="arrow">· compute_metrics()</span></div>
+        <p>No row loops: every line below runs over all applications at once, inside NumPy (see the <a href="PYTHON-PANDAS-ARCH.html#compute" target="_blank" rel="noopener">vectorization section of the Pandas article</a>).</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py — excerpt</span></div>
+          <pre><code class="language-python">d["ltv_pct"] = d["loan_amount"] / d["collateral_value"] * 100
+d["back_dti_pct"] = (d["piti"] + d["monthly_debt_payments"]) / d["monthly_income"] * 100
+
+# credit score -> labelled band (pd.cut)
+d["credit_band"] = pd.cut(d["credit_score"], bins=[0, 620, 680, 720, 760, 1000],
+                          labels=[...], right=False)
+
+# chance the borrower loses their income in the next 12 months
+tenure_mult = np.select([years &lt; 1, years &lt; 3, years &lt; 10], [1.8, 1.3, 1.0], 0.7)
+d["prob_job_loss"] = (d["annual_layoff_rate_pct"] / 100 * type_mult * tenure_mult
+                      * local_mult * job_loss_mult).clip(upper=0.60)
+
+# if the bank forecloses after a price fall: what share of the loan is lost?
+stressed_value = d["collateral_value"] * (1 - severity)
+net_recovery = stressed_value * (1 - 0.12)                 # 12% foreclosure costs
+d["lgd_pct"] = np.maximum(0, d["loan_amount"] - net_recovery) / d["loan_amount"] * 100</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">4.4 <span class="step-title">— Pandas applies the business rules</span></div>
+      <div class="step-body">
+        <div class="step-file"><mark>analysis.py</mark><span class="arrow">· HARD_RULES + apply_rules()</span></div>
+        <p>Each rule is a pair: a vectorized test that returns True/False for every row, and a message written only for the rows that fail.</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py</span></div>
+          <pre><code class="language-python">("Debt-to-income too high",
+ lambda d: d["back_dti_pct"] &gt; d["max_dti_pct"],
+ lambda r: f"Back-end DTI {r.back_dti_pct:.1f}% exceeds the {r.max_dti_pct:.0f}% program maximum"),
+
+for category, mask_fn, msg_fn in HARD_RULES:
+    for r in d[mask_fn(d)].itertuples():          # only the failing rows
+        fails[r.Index].append(msg_fn(r))</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">4.5 <span class="step-title">— Pandas summarises into the report</span></div>
+      <div class="step-body">
+        <div class="step-file"><mark>analysis.py</mark><span class="arrow">· report_*()</span></div>
+        <p class="mb-0">Each analysis is a short function of <code>groupby().agg()</code>, <code>pd.crosstab</code>, <code>pivot_table</code>, <code>value_counts</code> and <code>to_string()</code>. Tick <strong>Show SQL &amp; Pandas steps</strong> and the report ends with every query that ran (with its parameters and row count) and every Pandas step — the app explains itself.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 5. MODEL -->
+  <section id="model" class="mb-5">
+    <h2 class="section-title">5. The Risk Model and Business Rules</h2>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:26%">Measure</th><th>How it's calculated (simplified)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Monthly payment (PITI)</strong></td><td>Amortized principal &amp; interest + property tax + insurance (doubled in flood zones / Florida) + mortgage insurance (LTV &gt; 80% or FHA) + HOA</td></tr>
+              <tr><td><strong>DTI / LTV</strong></td><td>(PITI + existing debts) ÷ monthly income; loan ÷ the lower of price and appraisal</td></tr>
+              <tr><td><strong>Chance of job loss</strong></td><td>Industry layoff rate × job type (1099 ×1.8, self-employed ×1.5, retired ×0) × tenure (&lt;1 yr ×1.8 … &gt;10 yrs ×0.7) × local ÷ national unemployment</td></tr>
+              <tr><td><strong>Chance of a 10%+ price fall</strong></td><td>4% + 2.5% × volatility + 2% per point the market is already falling + 1% per month of inventory above 4</td></tr>
+              <tr><td><strong>Loss if foreclosed (LGD)</strong></td><td>Loan minus (stressed sale value − 12% foreclosure costs), as a % of the loan</td></tr>
+              <tr><td><strong>Probability of default</strong></td><td>Base rate by credit band (0.4% … 8%) × multipliers for DTI, LTV, reserves, job-loss risk, negative equity, late payments, bankruptcy, unverified income, investment property</td></tr>
+              <tr><td><strong>Expected loss</strong></td><td>Probability of default × LGD × loan amount</td></tr>
+              <tr><td><strong>Risk grade</strong></td><td>A &lt; 1.5% · B &lt; 3% · C &lt; 6% · D &lt; 12% · E ≥ 12% probability of default</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-yellow mb-4">
+      <div class="card-body">
+        <h5>The "double trigger"</h5>
+        <p class="mb-0">People rarely lose their home just because its price fell (they keep paying) or just because they lost their job (they can sell). Default happens mostly when <strong>both</strong> strike: no income <em>and</em> a home worth less than the loan. In a recession the two arrive together, so the model raises the joint chance above the independent odds — and the stress test pulls both levers at once.</p>
+      </div>
+    </div>
+    <div class="card shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:30%">Hard rule (fail → reject)</th><th>Fails when</th></tr></thead>
+            <tbody>
+              <tr><td>Credit score below program minimum</td><td>620 conventional · 640 ARM · 580 FHA · 700 Jumbo</td></tr>
+              <tr><td>Debt-to-income too high</td><td>Above 45% conventional · 50% FHA · 43% Jumbo</td></tr>
+              <tr><td>Loan-to-value too high</td><td>Above the product's maximum (90–97%)</td></tr>
+              <tr><td>Income could not be verified</td><td>Less than half of stated income verified</td></tr>
+              <tr><td>Insufficient cash reserves</td><td>Cash covers less than 1 month of payments</td></tr>
+              <tr><td>Recent bankruptcy</td><td>Less than 4 years ago</td></tr>
+              <tr><td>Recent delinquencies</td><td>More than 2 late payments in 24 months</td></tr>
+              <tr><td>Appraisal shortfall</td><td>Appraisal more than 5% below the price</td></tr>
+              <tr><td><em>Policy:</em> risk grade E</td><td>Probability of default 12% or more</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 6. ANALYSES -->
+  <section id="analyses" class="mb-5">
+    <h2 class="section-title">6. The Six Analyses</h2>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:22%">Analysis</th><th>Answers</th><th style="width:28%">Pandas used</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Portfolio Overview</strong></td><td>Status mix and volume, risk profile by status, risk grade × status, credit bands, exposure by market, largest expected losses</td><td><code>groupby().agg</code>, <code>crosstab(margins=True)</code>, <code>nlargest</code></td></tr>
+              <tr><td><strong>Applicant Risk Report</strong></td><td>Full write-up of one applicant: credit, income sources, property, affordability, risk model, every rule, system vs. actual decision, officer notes</td><td>row access, side-by-side comparison frame</td></tr>
+              <tr><td><strong>Rejection Analysis</strong></td><td>Why applications were rejected; accepted vs. rejected profile; approval rate by credit band; does the rules engine agree with actual decisions?</td><td><code>str.split().explode()</code>, <code>value_counts</code>, <code>pd.Categorical</code></td></tr>
+              <tr><td><strong>Stress Test</strong></td><td>Open + accepted loans under a chosen price fall and job-loss environment: loans underwater, expected loss, worst markets, most vulnerable loans</td><td>two model runs, <code>pd.cut</code> buckets</td></tr>
+              <tr><td><strong>Loan Officer Notes Review</strong></td><td>How officers' own estimates compare with the model, and where they disagree</td><td><code>drop_duplicates</code>, <code>merge</code>, <code>crosstab</code></td></tr>
+              <tr><td><strong>Loan Officer Performance</strong></td><td>Volume, approval rate, days to decision, and risk in each officer's approved book</td><td>date arithmetic, <code>pivot_table</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-green">
+      <div class="card-body">
+        <h5>Sample output — Rejection Analysis</h5>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">report text</span></div>
+          <pre><code class="language-plaintext">1. Rejection reasons (one application can have several)
+-------------------------------------------------------
+                      reason  applications
+     Debt-to-income too high            11
+  Credit score below minimum             5
+        Recent delinquencies             5
+        Overall risk grade E             4
+      Loan-to-value too high             3
+   Other (officer judgement)             3
+         Appraisal shortfall             2
+Income could not be verified             2
+
+4. Did the rules engine agree with the actual decision?
+system_decision  Approve  Reject  Total
+Closed-Accepted       39       0     39
+Closed-Rejected        3      28     31</code></pre>
+        </div>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 7. NOTES -->
+  <section id="notes" class="mb-5">
+    <h2 class="section-title">7. Loan Officer Notes vs. the Model</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>Every application has a <strong>Risk Assessment</strong> note in which the loan officer records structured ratings and their own estimates, plus narrative:</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">mortgage_notes.note_text (excerpt)</span></div>
+          <pre><code class="language-plaintext">CREDIT: Score 590 (Equifax), 2 delinquencies in 24 months, utilization 63%. Significant
+  credit concerns; history suggests elevated repayment risk. Credit-worthiness: POOR.
+INCOME: ... Self-Employed ... NOT verified. I estimate a 3% chance the borrower loses this
+  income in the next 12 months.
+PROPERTY: ... I put the chance of a 10%+ price fall within a year at 26%.
+FORECLOSURE EXPOSURE: LTV 85.0%. If we had to foreclose after a 13% decline, net of ~12%
+  foreclosure costs, I estimate we would lose about 13% of principal.
+OVERALL: SEVERE risk.</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-yellow mb-4">
+      <div class="card-body">
+        <p class="mb-0">Officers are deliberately <em>not</em> perfectly calibrated: each has a personal lean (some optimistic, some cautious) plus noise — just like real people. That gives the Notes Review real disagreements to find.</p>
+      </div>
+    </div>
+    <div class="card shadow-sm accent-green">
+      <div class="card-body">
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Loan Officer Notes Review — excerpt</span></div>
+          <pre><code class="language-plaintext">Overall risk ratings that match the model: 92%; officer rated LOWER risk: 6%; HIGHER: 2%
+
+How each officer's estimates compare (officer minus model, percentage points)
+ officer_name  notes rating_match job_loss_bias price_fall_bias foreclosure_loss_bias
+Maria Alvarez     12         100%          -1.6            -3.6                  -1.2
+  Priya Raman     13          92%          +1.5            +4.8                  +2.7
+   Tom Becker     18          89%          -2.1            -5.2                  -3.0
+  Negative = the officer is more optimistic than the model.</code></pre>
+        </div>
+        <p class="mt-3 mb-0">Tom Becker (Tampa, FL) consistently underestimates price-fall risk by about 5 points — in a Florida book, exactly the blind spot a credit committee would want to know about.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 8. SCALE -->
+  <section id="scale" class="mb-5">
+    <h2 class="section-title">8. Scale Test — 100,000 Applicants</h2>
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p>The same generator built a book of <strong>100,000 applicants</strong> (186 MB of SQLite, 221,410 loan officer notes, 158 seconds to generate). <code>scale_test.py</code> then runs the identical risk model and rules three ways:</p>
+        <ol>
+          <li><strong>Python loop</strong> — plain Python, one application at a time (what Pandas saves you from).</li>
+          <li><strong>Pandas</strong> — the app's own vectorized <code>compute_metrics()</code> and rule masks.</li>
+          <li><strong>DuckDB</strong> — the same model written as one SQL query, which DuckDB runs directly over the Pandas DataFrames in memory (no copy into a database).</li>
+        </ol>
+        <p class="mb-0 small text-muted">Machine: Windows 11, 4 CPU cores, 32 GB RAM · Python 3.12, pandas 2.2.3, NumPy 2.4, DuckDB 1.2.1. Best of 3 runs. Timings vary by about 20% between runs on this PC, so read the ratios rather than the exact seconds.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <h5>Correctness first: all three engines must agree, row by row</h5>
+        <p>Before any timing is printed, every application's default probability, foreclosure loss and expected loss must match across engines to 12 decimal places, and every hard-rule result must be identical. A fast wrong answer is not a result.</p>
+        <p class="mb-0">The check caught exactly one difference in 100,000: application 52227's default probability is <strong>exactly 1.5%</strong>, the line between grades A and B. Pandas computed <code>0.01499999999999999944</code> and DuckDB <code>0.01499999999999999771</code> — the same numbers multiplied in a different order round differently in the 17th decimal place, so one engine says A and the other says B. The check now reports such boundary cases by name rather than hiding them.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead>
+              <tr><th style="width:30%">Score 100,000 applications</th><th>Python loop</th><th>Pandas</th><th>DuckDB</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Baseline</strong> (each market's own price-fall risk)</td><td>5.93 s</td><td>1.31 s</td><td><strong>0.58 s</strong></td></tr>
+              <tr><td><strong>Recession</strong> (30% price fall, job-loss odds ×2.5)</td><td>5.58 s</td><td>1.26 s</td><td><strong>0.50 s</strong></td></tr>
+              <tr><td>Speed vs. the Python loop</td><td>1×</td><td>~4.5×</td><td><strong>~10–11×</strong></td></tr>
+              <tr><td>Throughput</td><td>~17,000 rows/s</td><td>~78,000 rows/s</td><td><strong>~190,000 rows/s</strong></td></tr>
+              <tr><td>Aggregate (expected loss by market, grade × status)</td><td>—</td><td>0.16 s</td><td><strong>0.06 s</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-window">
+      <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">data/scale_test_100k_results.txt (excerpt)</span></div>
+      <pre><code class="language-plaintext">1. EXTRACT  8-table SQL join -> Pandas (pd.read_sql_query): 5.23s, 100,000 rows x 48 columns, 128 MB in memory
+
+2. SCORE  Recession (30% price fall, job-loss odds x2.5)
+   all three engines agree row by row: grades A-E [15678, 20685, 21737, 17986, 23914],
+   36,142 hard-rule failures, total expected loss $1,253,337,562
+   Python loop (itertuples)            5.575s       1.0x vs. loop         17,936 rows/s
+   Pandas (vectorized)                 1.257s       4.4x vs. loop         79,540 rows/s
+   DuckDB (SQL over the DataFrame)     0.496s      11.2x vs. loop        201,692 rows/s</code></pre>
+    </div>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <h5>The first run: the app took 30 seconds per request</h5>
+        <p>Pointing the app at 100,000 applicants, a single "Portfolio Overview" click took <strong>30.3 seconds</strong>, and Pandas was only 2.8× faster than the plain loop. Profiling, rather than guessing, found two causes:</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm align-middle mb-0 bg-white">
+            <thead><tr><th>Cause</th><th>Cost at 100K</th><th>Fix</th></tr></thead>
+            <tbody>
+              <tr><td>Writing a text message for every failing rule check — 248,000 Python strings, one row at a time</td><td>10.7 s</td><td>Messages are now written only when a report shows them (the Applicant report). The decision itself stays vectorized.</td></tr>
+              <tr><td>A defensive <code>df.copy()</code> of all 100K × 60 columns at the start of <code>compute_metrics</code></td><td>0.5 s</td><td><code>df.copy(deep=False)</code> — the function only <em>adds</em> columns, so copying the data bought nothing (the Copy-on-Write idea from the <a href="PYTHON-PANDAS-ARCH.html#cow" target="_blank" rel="noopener">Pandas article</a>).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <h5>After the fixes</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm align-middle mb-3 bg-white" style="max-width:640px">
+            <thead><tr><th>100,000 applicants</th><th>Before</th><th>After</th></tr></thead>
+            <tbody>
+              <tr><td>Pandas risk model</td><td>2.54 s</td><td><strong>1.31 s</strong></td></tr>
+              <tr><td>Full app request (Portfolio Overview)</td><td>30.3 s</td><td><strong>12.3 s</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-0">Results were verified unchanged: the 100-applicant database rebuilds byte-for-byte identical, and every decision is the same with and without messages. Of the remaining 12 seconds, about 5–8 are simply <strong>reading 100,000 rows out of SQLite</strong> into Pandas — now the biggest single cost.</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <h5>What the numbers say</h5>
+        <ul class="mb-0">
+          <li><strong>Vectorization is real, but not magic.</strong> Pandas beats the loop ~4.5×, not 100×, because this model is dozens of small column operations — each one allocates a full new 100K-element array — and about two-thirds of Pandas' time is the <code>groupby</code> + <code>merge</code> that rolls income up per applicant, not the risk maths itself.</li>
+          <li><strong>DuckDB is 2–2.5× faster than Pandas on the same data.</strong> It plans the whole query at once, streams it through in chunks without materialising each intermediate column, and uses all 4 cores — Pandas runs each step separately on one core.</li>
+          <li><strong>The slowest code was the most "Pythonic".</strong> Building friendly text per row cost 8× more than the entire risk model. The lesson from the <a href="PYTHON-PANDAS-ARCH.html#limits" target="_blank" rel="noopener">limitations section of the Pandas article</a> holds: Pandas is fast until you go back to Python one row at a time.</li>
+          <li><strong>Where Pandas runs out of room.</strong> 100,000 applications use 128 MB in memory. At 10 million that is roughly 13 GB before any intermediate copies — right at the 8–12 GB comfort limit for a 32 GB machine from the <a href="PYTHON-PANDAS-ARCH.html#size" target="_blank" rel="noopener">data-size guide</a>. Beyond that, DuckDB (on one machine) or Spark (on a cluster) is the next step.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 9. LESSONS -->
+  <section id="lessons" class="mb-5">
+    <h2 class="section-title">9. What Went Wrong on the Way</h2>
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <h5>The first synthetic data rejected 80% of applicants</h5>
+        <p class="mb-0">Because statuses come from the rules engine, unrealistic data showed up immediately as unrealistic decisions. Incomes were too low for the house prices, so debt-to-income failed for almost half the applicants. Tuning income-to-price ratios, debt levels and product choice brought it to a realistic mix — with enough rejections left to make the Rejection Analysis interesting.</p>
+      </div>
+    </div>
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="card shadow-sm accent-red h-100">
+          <div class="card-body">
+            <h5>Everyone looked rich</h5>
+            <p class="mb-0">Counting 60% of retirement savings as reserves gave the median applicant <strong>60 months</strong> of payments in the bank, so the reserves rule never fired. Counting only cash brought it to a realistic 12 months.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card shadow-sm accent-red h-100">
+          <div class="card-body">
+            <h5>A recession barely moved the needle</h5>
+            <p class="mb-0">The first stress test raised default probability only from 2.8% to 3.2% under a recession plus a 30% price fall. Adding negative equity to the default model and strengthening the job-loss effect made the scenario <strong>more than double</strong> expected loss — the behaviour you'd expect.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card shadow-sm accent-red h-100">
+          <div class="card-body">
+            <h5>An all-NULL column changes type</h5>
+            <p class="mb-0">For a single applicant with no bankruptcy, <code>years_since_bankruptcy</code> came back from SQLite as all <code>None</code> — Pandas typed it <code>object</code>, and the rule using it broke. Fix: <code>pd.to_numeric()</code> right after the query.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card shadow-sm accent-red h-100">
+          <div class="card-body">
+            <h5><code>with conn:</code> doesn't close SQLite</h5>
+            <p class="mb-0">Python's <code>sqlite3</code> context manager only commits. Connections stayed open and would lock the file on Windows during a rebuild. A small <code>db.session()</code> helper now always closes them.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 10. RUN -->
+  <section id="run" class="mb-5">
+    <h2 class="section-title">10. Run It Yourself</h2>
+    <div class="card shadow-sm accent-green">
+      <div class="card-body">
+        <p>The code is in the <a href="https://github.com/RAGchamp/FAST/tree/main/Python/sample-apps/mortgage-analysis-app" target="_blank" rel="noopener">FAST repository on GitHub</a>, with the full <a href="https://github.com/RAGchamp/FAST/blob/main/Python/sample-apps/MORTAGE-ANALYSIS-APP-PLAN.md" target="_blank" rel="noopener">design plan</a>.</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">terminal</span></div>
+          <pre><code class="language-plaintext">cd Python/sample-apps/mortgage-analysis-app
+pip install -r requirements.txt
+python app.py                      # http://127.0.0.1:5050 - builds the 100-applicant database on first run
+
+python scale_test.py               # the 100,000-applicant benchmark from Section 8
+set MORTGAGE_DB=data\mortgage_100k.db             # Windows (macOS/Linux: export MORTGAGE_DB=...)
+python app.py                      # the app itself, now on 100,000 applicants</code></pre>
+        </div>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
+  </section>
+
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    <a href="../index.html" class="text-white text-decoration-underline">Home</a> &middot; <a href="../contactus.html" class="text-white text-decoration-underline">Contact Us</a>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>
