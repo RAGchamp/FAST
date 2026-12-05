@@ -205,25 +205,10 @@
           <li><strong>Job-loss risk</strong> — the chance the borrower loses their income, from their industry's layoff rate, job type, tenure and local unemployment.</li>
           <li><strong>Foreclosure exposure</strong> — if the bank had to foreclose after a price fall, what percentage of the principal it would lose.</li>
         </ul>
-        <div class="code-window mb-0">
-          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">the screen (http://127.0.0.1:5050)</span></div>
-          <pre><code class="language-plaintext">Mortgage Application Analysis
-┌──────────────────────────────────────────────────────────────────────────┐
-│ ANALYSIS   [Portfolio Overview ▾]          [Applicant: -- select -- ▾]   │
-│ FILTERS    [Status ▾] [Loan officer ▾] [State ▾]                         │
-│            [Property type ▾] [Loan type ▾] [Credit band ▾]               │
-│ SCENARIO   [Price decline if foreclosed ▾] [Job-loss environment ▾]      │
-│            ☐ Show SQL &amp; Pandas steps        ( Analyze Data ) ( Reset )   │
-│                                                                          │
-│ Portfolio Overview: 100 applications analyzed in 0.20s                   │
-│ ┌──────────────────────────────────────────────────────────────────────┐ │
-│ │ ===================================================================  │ │
-│ │ PORTFOLIO OVERVIEW                                                   │ │
-│ │ 1. Applications by status ...                                        │ │
-│ └──────────────────────────────────────────────────────────────────────┘ │
-│                                                  ( Copy ) ( Download )   │
-└──────────────────────────────────────────────────────────────────────────┘</code></pre>
-        </div>
+        <figure class="mb-0">
+          <img src="images/mortgage-app-screen.png" alt="The Mortgage Analysis app: navy top bar, light-blue form with Analysis, Filters and Scenario groups, and the Rejection Analysis results shown in light-green boxes with tables" class="img-fluid rounded border shadow-sm" loading="lazy">
+          <figcaption class="small text-muted mt-2">The app at http://127.0.0.1:5050 after clicking <strong>Analyze Data</strong> for the Rejection Analysis. The form sits in the light-blue panel; each section of the result gets its own light-green box with a real table that wraps to the window, so nothing scrolls sideways. <strong>Copy</strong> and <strong>Download .txt</strong> give the same report as plain text.</figcaption>
+        </figure>
       </div>
     </div>
     <div class="card shadow-sm accent-yellow">
@@ -257,7 +242,7 @@
    │ 8. Pandas  groupby / crosstab / pivot_table → formatted text report
    └─────────────────────────────────────────────────────────────────┐
                                                                      ▼
-Browser  ◄──  {text, rows, seconds}  ── shown in the text box</code></pre>
+Browser  ◄──  {text, blocks, rows, seconds}  ── each section drawn in its own box</code></pre>
         </div>
       </div>
     </div>

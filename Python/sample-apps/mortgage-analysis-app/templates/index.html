@@ -5,39 +5,93 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mortgage Application Analysis</title>
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --fg:#1d2330; --muted:#6b7280; --line:#d9dde3; --accent:#2f6fde; --err:#c0392b; }
+  :root { --bg:#f7f8fa; --fg:#1d2330; --muted:#5b6474; --line:#d9dde3; --accent:#0d6efd; --err:#c0392b;
+          --nav-blue:#04264d; --nav-yellow:#ffd60a; --dark-blue:#084298;
+          --form-bg:#e7f1ff; --form-border:#084298;
+          --box-bg:#ecf8f0; --box-border:#9fd3b3; --box-title:#0f5132; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, Segoe UI, sans-serif; background:var(--bg); color:var(--fg); }
-  main { max-width: 1180px; margin: 32px auto; padding: 0 16px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  .sub { color:var(--muted); font-size:.9rem; margin:0 0 20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
+
+  /* Sticky top nav - same as the project's documents */
+  .topnav { position:sticky; top:0; z-index:1030; background:var(--nav-blue); color:var(--nav-yellow);
+            padding:.9rem 1.5rem; display:flex; justify-content:space-between; align-items:center;
+            box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .topnav .brand { display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo { height:44px; width:auto; display:block; }
+  .topnav .tagline { font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+                     letter-spacing:.15em; word-spacing:.6em; font-style:italic; }
+  @media (max-width:576px) { .topnav { flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; } }
+
+  main { max-width: 1180px; margin: 28px auto 48px; padding: 0 16px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; color:var(--nav-blue); }
+  .sub { color:var(--muted); font-size:.9rem; margin:0 0 18px; }
+
+  /* The form: light blue with a dark blue border */
+  .panel { background:var(--form-bg); border:2px solid var(--form-border); border-radius:10px; padding:20px; }
+  .group { font-size:.75rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--dark-blue);
+           margin:4px 0 8px; }
   .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
-  label { display:flex; flex-direction:column; gap:6px; font-size:.85rem; color:var(--muted); flex:1 1 200px; }
+  .row:last-child { margin-bottom:0; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:.85rem; color:#33415c; flex:1 1 200px; }
   label.check { flex-direction:row; align-items:center; gap:8px; flex:0 1 auto; padding-bottom:10px; }
   .hint { font-size:.75rem; color:var(--muted); min-height:1em; }
-  select, input, button { font:inherit; padding:9px 10px; border-radius:7px; border:1px solid var(--line); background:#fff; color:var(--fg); }
+  select, input, button { font:inherit; padding:9px 10px; border-radius:7px; border:1px solid #b6c6e3; background:#fff; color:var(--fg); }
   input[type=checkbox] { padding:0; width:16px; height:16px; }
-  input:disabled, select:disabled { background:#f1f2f4; color:var(--muted); }
+  input:disabled, select:disabled { background:#eef1f5; color:#8a93a3; }
   button { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; padding:9px 20px; }
   button:disabled { opacity:.5; cursor:not-allowed; }
-  button.secondary { background:#fff; color:var(--fg); border-color:var(--line); }
+  button.secondary { background:#fff; color:var(--fg); border-color:#b6c6e3; }
   .actions { display:flex; gap:8px; }
-  .status { margin:6px 0 8px; font-size:.9rem; color:var(--muted); min-height:1.2em; }
+
+  /* Results */
+  .result-bar { scroll-margin-top:90px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:18px 0 10px; }
+  .status { font-size:.9rem; color:var(--muted); min-height:1.2em; }
   .status.error { color:var(--err); }
-  textarea { width:100%; height:560px; font-family: Consolas, monospace; font-size:.85rem; padding:12px;
-             border:1px solid var(--line); border-radius:8px; resize:vertical; background:#fbfbfc; white-space:pre; }
-  .tools { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+  .tools { display:flex; gap:8px; }
   .tools button { padding:6px 14px; }
-  .group { font-size:.75rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);
-           margin:4px 0 8px; }
+  .placeholder { color:var(--muted); font-style:italic; padding:24px; text-align:center;
+                 border:1px dashed var(--line); border-radius:10px; }
+  .report-title { margin:0 0 12px; }
+  .report-title h2 { margin:0; font-size:1.2rem; color:var(--nav-blue); }
+  .report-title p { margin:4px 0 0; color:var(--muted); font-size:.88rem; overflow-wrap:anywhere; }
+
+  /* Each section of the output: a light green box. Nothing scrolls sideways - text and tables wrap. */
+  .result-box { background:var(--box-bg); border:1px solid var(--box-border); border-radius:10px;
+                padding:14px 18px; margin-bottom:14px; overflow-wrap:anywhere; }
+  .result-box h3 { margin:0 0 10px; font-size:1rem; color:var(--box-title); }
+  .result-box .lines { font-size:.9rem; line-height:1.55; }
+  .result-box .line { white-space:pre-wrap; }
+  .result-box .line.fail { color:#a61b29; font-weight:600; }
+  .result-box .line.warn { color:#8a5a00; }
+  .result-box .line.pass { color:#146c43; font-weight:600; }
+  .result-box .line.head { font-weight:700; color:var(--box-title); margin-top:6px; }
+  .result-box .line.strong { font-weight:700; }
+  .result-box .kv { display:flex; gap:12px; max-width:640px; border-bottom:1px dotted var(--box-border); padding:2px 0; }
+  .result-box .kv .k { flex:1; }
+  .result-box .kv .v { font-weight:600; text-align:right; white-space:nowrap; }
+  .result-box table { width:100%; border-collapse:collapse; background:#fff; font-size:.85rem;
+                      border:1px solid var(--box-border); }
+  .result-box th { background:#d4efdf; color:var(--box-title); text-align:left; font-weight:600; }
+  .result-box th, .result-box td { padding:6px 8px; border:1px solid #cfe9da; vertical-align:top; overflow-wrap:anywhere; }
+  .result-box td.num, .result-box th.num { text-align:right; white-space:nowrap; }
+  .result-box tr.total td { font-weight:700; background:#f3fbf6; }
+  .result-box td.rowhead { font-weight:600; background:#f3fbf6; }
+  .result-box pre.code { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-family:Consolas, monospace;
+                         font-size:.8rem; background:#fff; border:1px solid var(--box-border); border-radius:6px; padding:10px; }
 </style>
 </head>
 <body>
+
+<div class="topnav">
+  <a class="brand" href="/" title="Mortgage Application Analysis"><img class="brand-logo" src="{{ url_for('static', filename='logo.svg') }}" alt="RAG Champ"></a>
+  <div class="tagline">MORTGAGE ANALYSIS APP</div>
+</div>
+
 <main>
   <h1>Mortgage Application Analysis</h1>
   <p class="sub">SQLite holds {{ opts.applicants|length }} synthetic applications; SQL extracts them, Pandas applies the underwriting rules.</p>
-  <div class="card">
+
+  <div class="panel">
     <div class="group">Analysis</div>
     <div class="row">
       <label>Analysis
@@ -123,18 +177,22 @@
         <button id="reset" class="secondary">Reset</button>
       </div>
     </div>
+  </div>
 
+  <div class="result-bar">
     <div id="status_line" class="status"></div>
-    <textarea id="output" readonly placeholder="Choose an analysis and filters, then click Analyze Data..."></textarea>
     <div class="tools">
-      <button id="copy" class="secondary">Copy</button>
-      <button id="download" class="secondary">Download .txt</button>
+      <button id="copy" class="secondary" disabled>Copy</button>
+      <button id="download" class="secondary" disabled>Download .txt</button>
     </div>
   </div>
+  <div id="results"><div class="placeholder">Choose an analysis and filters, then click Analyze Data.</div></div>
 </main>
+
 <script>
 const $ = id => document.getElementById(id);
-const out = $("output"), btn = $("analyze"), statusLine = $("status_line"), kind = $("analysis"), appSel = $("application_id");
+const results = $("results"), btn = $("analyze"), statusLine = $("status_line"), kind = $("analysis"), appSel = $("application_id");
+let reportText = "";
 
 const HINTS = {
   portfolio:  "Status mix, risk profile, risk grades, credit bands and market exposure",
@@ -164,6 +222,93 @@ function params() {
   return p;
 }
 
+// ---------------------------------------------------------------- rendering the report
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;          // textContent: data is never treated as HTML
+  return e;
+}
+// Column names come from the DataFrame (e.g. "back_dti_pct"); show them as readable headings.
+const WORDS = { pct: "%", dti: "DTI", ltv: "LTV", lgd: "LGD", pd: "PD", el: "EL", usd: "($)", avg: "Avg",
+                mo: "(months)", prob: "chance of", num: "#" };
+const pretty = s => !s.includes("_") ? s : s.split("_").map((w, i) => {
+  const t = WORDS[w] || w;
+  return i === 0 ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+}).join(" ").replace("Back DTI", "Back-end DTI");
+const isNum = s => /^[-+]?\$?[\d,]+(\.\d+)?%?$/.test(s.trim()) || s.trim() === "-";
+
+function renderTable(b) {
+  const t = el("table"), thead = el("thead"), hr = el("tr");
+  b.columns.forEach((c, i) => {
+    const th = el("th", null, pretty(c));
+    if (i > 0 && b.rows.length && b.rows.every(r => isNum(r[i]))) th.className = "num";
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr); t.appendChild(thead);
+  const tb = el("tbody");
+  b.rows.forEach(r => {
+    const tr = el("tr");
+    if (b.index && r[0] === "Total") tr.className = "total";
+    r.forEach((v, i) => {
+      const td = el("td", null, v);
+      if (b.index && i === 0) td.className = "rowhead";
+      else if (isNum(v)) td.className = "num";
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  return t;
+}
+
+function renderLines(text) {
+  const wrap = el("div", "lines");
+  text.split("\n").forEach(line => {
+    const t = line.replace(/^\s+/, "");
+    const kv = t.match(/^(.*?\S)\s+\.+\s+(\S.*)$/);             // "Label ....... value"  ->  label | value
+    if (kv) {
+      const row = el("div", "kv");
+      row.appendChild(el("span", "k", kv[1]));
+      row.appendChild(el("span", "v", kv[2]));
+      wrap.appendChild(row);
+      return;
+    }
+    if (/^(System recommendation|Actual decision|RISK GRADE):/.test(t)) {
+      wrap.appendChild(el("div", "line strong", t));
+      return;
+    }
+    const d = el("div", "line", t ||" ");
+    if (/^FAIL\b/.test(t)) d.classList.add("fail");
+    else if (/^WARN\b/.test(t)) d.classList.add("warn");
+    else if (/^PASS\b/.test(t)) d.classList.add("pass");
+    else if (/^\[\d{4}-\d{2}-\d{2}\]/.test(t)) d.classList.add("head");      // a loan officer note heading
+    wrap.appendChild(d);
+  });
+  return wrap;
+}
+
+function render(blocks) {
+  results.innerHTML = "";
+  let box = null;
+  const newBox = title => { box = el("div", "result-box"); if (title) box.appendChild(el("h3", null, title)); results.appendChild(box); };
+  for (const b of blocks) {
+    if (b.type === "header") {
+      const h = el("div", "report-title");
+      h.appendChild(el("h2", null, b.title));
+      if (b.subtitle) h.appendChild(el("p", null, b.subtitle));
+      results.appendChild(h); box = null;
+    } else if (b.type === "section") {
+      newBox(b.title);
+    } else {
+      if (!box) newBox();
+      if (b.type === "table") box.appendChild(renderTable(b));
+      else if (b.type === "code") box.appendChild(el("pre", "code", b.text));
+      else box.appendChild(renderLines(b.text));
+    }
+  }
+}
+
 btn.addEventListener("click", async () => {
   btn.disabled = true; setStatus("Analyzing...");
   try {
@@ -171,19 +316,25 @@ btn.addEventListener("click", async () => {
                                             body: JSON.stringify(params()) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { setStatus(d.error || "Analysis failed.", true); return; }
-    out.value = d.text; out.scrollTop = 0;
+    reportText = d.text;
+    render(d.blocks);
+    $("copy").disabled = $("download").disabled = false;
     setStatus(`${d.title}: ${d.rows} application${d.rows === 1 ? "" : "s"} analyzed in ${d.seconds}s`);
+    document.querySelector(".result-bar").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) { setStatus("Lost contact with the server.", true); }
   finally { syncForm(); }
 });
 
 $("reset").addEventListener("click", () => {
   document.querySelectorAll("select").forEach(s => s.selectedIndex = 0);
-  $("show_steps").checked = false; out.value = ""; setStatus(""); syncForm();
+  $("show_steps").checked = false; reportText = "";
+  results.innerHTML = '<div class="placeholder">Choose an analysis and filters, then click Analyze Data.</div>';
+  $("copy").disabled = $("download").disabled = true;
+  setStatus(""); syncForm();
 });
-$("copy").addEventListener("click", () => { navigator.clipboard.writeText(out.value); setStatus("Copied to clipboard."); });
+$("copy").addEventListener("click", () => { navigator.clipboard.writeText(reportText); setStatus("Copied to clipboard."); });
 $("download").addEventListener("click", () => {
-  const blob = new Blob([out.value], { type: "text/plain" });
+  const blob = new Blob([reportText], { type: "text/plain" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `mortgage-${kind.value}-analysis.txt`;

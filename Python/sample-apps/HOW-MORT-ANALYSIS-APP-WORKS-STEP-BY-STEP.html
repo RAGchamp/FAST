@@ -159,7 +159,7 @@
       </div>
     </div>
   </div>
-<section id="toc" class="mb-5"><h2 class="section-title">Table of Contents</h2><div class="card shadow-sm"><div class="card-body"><div class="row toc-list"><div class="col-md-6"><div class="toc-item"><span class="toc-num">0</span><a href="#overview">Overview — Seven Files, Four Flows</a></div><div class="toc-item"><span class="toc-num">1</span><a href="#startup">Step 1 — Starting the App: <code>app.py</code></a></div><div class="toc-item"><span class="toc-num">2</span><a href="#config">Step 2 — Settings: <code>config.py</code></a></div><div class="toc-item"><span class="toc-num">3</span><a href="#db">Step 3 — The Database: <code>db.py</code></a></div><div class="toc-item"><span class="toc-num">4</span><a href="#seed">Step 4 — Building the Data: <code>seed_data.py</code></a></div><div class="toc-item"><span class="toc-num">5</span><a href="#page">Step 5 — Loading the Page</a></div><div class="toc-item"><span class="toc-num">6</span><a href="#browser">Step 6 — Clicking Analyze Data</a></div><div class="toc-item"><span class="toc-num">7</span><a href="#run">Step 7 — <code>run_analysis()</code></a></div></div><div class="col-md-6"><div class="toc-item"><span class="toc-num">8</span><a href="#load">Step 8 — Extracting with SQL</a></div><div class="toc-item"><span class="toc-num">9</span><a href="#income">Step 9 — Rolling Up Income</a></div><div class="toc-item"><span class="toc-num">10</span><a href="#metrics">Step 10 — The Risk Model in Pandas</a></div><div class="toc-item"><span class="toc-num">11</span><a href="#rules">Step 11 — Business Rules</a></div><div class="toc-item"><span class="toc-num">12</span><a href="#reports">Step 12 — Building the Report Text</a></div><div class="toc-item"><span class="toc-num">13</span><a href="#response">Step 13 — Back to the Browser</a></div><div class="toc-item"><span class="toc-num">14</span><a href="#scale">Step 14 — The Scale Test</a></div><div class="toc-item"><span class="toc-num">15</span><a href="#callmap">Call Map — Who Calls What</a></div></div></div></div></div></section><section id="overview" class="mb-5"><h2 class="section-title">0. Overview — Seven Files, Four Flows</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p>The Mortgage Analysis app is seven files. This document follows the code in the order it actually runs: start-up, building the database, loading the page, and then — the main event — what happens between clicking <strong>Analyze Data</strong> and the report appearing in the text box. Every code excerpt below is copied from the real files, with their real line numbers.</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">the four flows through the code</span></div><pre><code class="language-plaintext">A. START-UP            start.bat ─► python app.py
+<section id="toc" class="mb-5"><h2 class="section-title">Table of Contents</h2><div class="card shadow-sm"><div class="card-body"><div class="row toc-list"><div class="col-md-6"><div class="toc-item"><span class="toc-num">0</span><a href="#overview">Overview — Seven Files, Four Flows</a></div><div class="toc-item"><span class="toc-num">1</span><a href="#startup">Step 1 — Starting the App: <code>app.py</code></a></div><div class="toc-item"><span class="toc-num">2</span><a href="#config">Step 2 — Settings: <code>config.py</code></a></div><div class="toc-item"><span class="toc-num">3</span><a href="#db">Step 3 — The Database: <code>db.py</code></a></div><div class="toc-item"><span class="toc-num">4</span><a href="#seed">Step 4 — Building the Data: <code>seed_data.py</code></a></div><div class="toc-item"><span class="toc-num">5</span><a href="#page">Step 5 — Loading the Page</a></div><div class="toc-item"><span class="toc-num">6</span><a href="#browser">Step 6 — Clicking Analyze Data</a></div><div class="toc-item"><span class="toc-num">7</span><a href="#run">Step 7 — <code>run_analysis()</code></a></div></div><div class="col-md-6"><div class="toc-item"><span class="toc-num">8</span><a href="#load">Step 8 — Extracting with SQL</a></div><div class="toc-item"><span class="toc-num">9</span><a href="#income">Step 9 — Rolling Up Income</a></div><div class="toc-item"><span class="toc-num">10</span><a href="#metrics">Step 10 — The Risk Model in Pandas</a></div><div class="toc-item"><span class="toc-num">11</span><a href="#rules">Step 11 — Business Rules</a></div><div class="toc-item"><span class="toc-num">12</span><a href="#reports">Step 12 — Building the Report</a></div><div class="toc-item"><span class="toc-num">13</span><a href="#response">Step 13 — Back to the Browser</a></div><div class="toc-item"><span class="toc-num">14</span><a href="#scale">Step 14 — The Scale Test</a></div><div class="toc-item"><span class="toc-num">15</span><a href="#callmap">Call Map — Who Calls What</a></div></div></div></div></div></section><section id="overview" class="mb-5"><h2 class="section-title">0. Overview — Seven Files, Four Flows</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p>The Mortgage Analysis app is seven files. This document follows the code in the order it actually runs: start-up, building the database, loading the page, and then — the main event — what happens between clicking <strong>Analyze Data</strong> and the report appearing on the page. Every code excerpt below is copied from the real files, with their real line numbers.</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">the four flows through the code</span></div><pre><code class="language-plaintext">A. START-UP            start.bat ─► python app.py
                           ├─ import config, db, analysis        (module-level code runs)
                           ├─ db.ensure_database()               (database missing? ─► flow B)
                           └─ app.run(127.0.0.1:5050)
@@ -180,13 +180,13 @@ D. ANALYZE DATA        browser params() ─► fetch POST /api/analyze ─► ap
                                │                      ─► compute_metrics ─► apply_rules
                                ├─ load_notes()        (Notes Review / Applicant report only)
                                └─ REPORTS[kind]()     Pandas ─► report text
-                          ◄─ JSON {text, rows, seconds, title} ─► text box</code></pre></div><p class="mb-0">Throughout, one real applicant is followed as a worked example: <strong>Andre Green</strong> (<code>MA-2026-1078</code>), buying a single family in Charlotte, NC with an FHA loan.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:18%">File</th><th style="width:7%">Lines</th><th style="width:45%">What it does</th><th style="width:30%">When its code runs</th></tr></thead><tbody><tr><td><code>app.py</code></td><td>40</td><td>Flask web server: three routes; builds the database on first start</td><td>Always (it is the program you run)</td></tr><tr><td><code>config.py</code></td><td>54</td><td>Paths, port, seed values and every underwriting threshold</td><td>Imported first, by everything</td></tr><tr><td><code>db.py</code></td><td>202</td><td>The SQLite schema (11 tables) and connection helpers</td><td>At start-up, and on every request</td></tr><tr><td><code>seed_data.py</code></td><td>468</td><td>Generates the 100 synthetic applicants and the loan officers' notes</td><td>Only when the database is missing, or when you run it</td></tr><tr><td><code>analysis.py</code></td><td>848</td><td>The engine: SQL extraction, Pandas risk model, rules, six reports</td><td>On every Analyze Data click</td></tr><tr><td><code>templates/index.html</code></td><td>194</td><td>The page: form fields + JavaScript that calls the API</td><td>In the browser</td></tr><tr><td><code>scale_test.py</code></td><td>361</td><td>The 100,000-applicant benchmark (Python loop vs. Pandas vs. DuckDB)</td><td>Only when you run it</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+                          ◄─ JSON {text, blocks, ...} ─► render() ─► green boxes</code></pre></div><p class="mb-0">Throughout, one real applicant is followed as a worked example: <strong>Andre Green</strong> (<code>MA-2026-1078</code>), buying a single family in Charlotte, NC with an FHA loan.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:18%">File</th><th style="width:7%">Lines</th><th style="width:45%">What it does</th><th style="width:30%">When its code runs</th></tr></thead><tbody><tr><td><code>app.py</code></td><td>40</td><td>Flask web server: three routes; builds the database on first start</td><td>Always (it is the program you run)</td></tr><tr><td><code>config.py</code></td><td>54</td><td>Paths, port, seed values and every underwriting threshold</td><td>Imported first, by everything</td></tr><tr><td><code>db.py</code></td><td>202</td><td>The SQLite schema (11 tables) and connection helpers</td><td>At start-up, and on every request</td></tr><tr><td><code>seed_data.py</code></td><td>468</td><td>Generates the 100 synthetic applicants and the loan officers' notes</td><td>Only when the database is missing, or when you run it</td></tr><tr><td><code>analysis.py</code></td><td>907</td><td>The engine: SQL extraction, Pandas risk model, rules, six reports</td><td>On every Analyze Data click</td></tr><tr><td><code>templates/index.html</code></td><td>345</td><td>The page: the form, plus JavaScript that calls the API and draws the report as boxes</td><td>In the browser</td></tr><tr><td><code>scale_test.py</code></td><td>361</td><td>The 100,000-applicant benchmark (Python loop vs. Pandas vs. DuckDB)</td><td>Only when you run it</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
 <section id="startup" class="mb-5"><h2 class="section-title">1. Step 1 — Starting the App: <code>app.py</code></h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0"><code>start.bat</code> checks that Python, Flask, Pandas and NumPy are installed, opens the browser after a few seconds, and runs <code>python app.py</code>. Everything after that is Python.</p></div></div><div class="step-box"><div class="step-bar">1.1 <span class="step-title">— app.py — the whole file</span></div><div class="step-body"><div class="step-file"><mark>app.py</mark></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">app.py · lines 1–40</span></div><pre><code class="language-python">&quot;&quot;&quot;Mortgage Analysis web app.
 
 Choose an analysis and filters, click Analyze Data: the server pulls the matching applications out
-of SQLite with SQL, applies the underwriting business rules with Pandas, and returns a plain-text
-report for the text box. The database is built with 100 synthetic applicants on first run
-(python seed_data.py rebuilds it).
+of SQLite with SQL, applies the underwriting business rules with Pandas, and returns the report
+both as plain text (for Copy / Download) and as blocks the page draws as boxes and tables.
+The database is built with 100 synthetic applicants on first run (python seed_data.py rebuilds it).
 &quot;&quot;&quot;
 from flask import Flask, jsonify, render_template, request
 
@@ -557,9 +557,9 @@ def table_counts(conn):
     return dict(credit_worthiness=credit, income_source=income_source, income_stability=stability,
                 property_risk=prop, prob_price_decline_pct=p_price, prob_job_loss_pct=p_job,
                 est_foreclosure_loss_pct=p_loss, overall_risk=overall, note_text=text)</code></pre></div><p class="mb-0">The officer's own estimates are the model's numbers plus a personal bias (each officer leans optimistic or cautious) plus noise, so the Notes Review report has real disagreements to find.</p></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Result in data/mortgage.db</h5><div class="mb-0"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:40%">Table</th><th style="width:60%">Rows built</th></tr></thead><tbody><tr><td><code>loan_officers</code></td><td>6</td></tr><tr><td><code>market_conditions</code></td><td>14</td></tr><tr><td><code>industry_risk</code></td><td>13</td></tr><tr><td><code>loan_products</code></td><td>5</td></tr><tr><td><code>customers</code></td><td>100</td></tr><tr><td><code>employment</code></td><td>123</td></tr><tr><td><code>credit_profiles</code></td><td>100</td></tr><tr><td><code>assets</code></td><td>100</td></tr><tr><td><code>properties</code></td><td>100</td></tr><tr><td><code>mortgage_applications</code></td><td>100</td></tr><tr><td><code>mortgage_notes</code></td><td>221</td></tr></tbody></table></div></div></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
-<section id="page" class="mb-5"><h2 class="section-title">5. Step 5 — Loading the Page</h2><div class="step-box"><div class="step-bar">5.1 <span class="step-title">— GET / → index() → form_options()</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 831–848</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">app.py · lines 17–19 · the route</span></div><pre><code class="language-python">@app.route(&quot;/&quot;)
+<section id="page" class="mb-5"><h2 class="section-title">5. Step 5 — Loading the Page</h2><div class="step-box"><div class="step-bar">5.1 <span class="step-title">— GET / → index() → form_options()</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 890–907</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">app.py · lines 17–19 · the route</span></div><pre><code class="language-python">@app.route(&quot;/&quot;)
 def index():
-    return render_template(&quot;index.html&quot;, opts=analysis.form_options())</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 831–848</span></div><pre><code class="language-python">def form_options():
+    return render_template(&quot;index.html&quot;, opts=analysis.form_options())</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 890–907</span></div><pre><code class="language-python">def form_options():
     &quot;&quot;&quot;Values for the UI&#x27;s dropdowns, straight from the database.&quot;&quot;&quot;
     with session() as conn:
         q = lambda sql: [r[0] for r in conn.execute(sql)]
@@ -576,13 +576,13 @@ def index():
                 &quot;FROM mortgage_applications a JOIN customers c ON c.customer_id = a.customer_id &quot;
                 &quot;ORDER BY c.last_name, c.first_name LIMIT 2000&quot;).fetchall(),     # keeps the page light on big DBs
             &quot;analyses&quot;: ANALYSES,
-        }</code></pre></div><p class="mb-0">Every dropdown on the page is filled from the database, not hard-coded: officers, states, property types and loan types are <code>SELECT DISTINCT</code> queries. The applicant list is capped at 2,000 so the page stays light on the 100K database.</p></div></div><div class="step-box"><div class="step-bar">5.2 <span class="step-title">— The template turns the options into HTML</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 66–71</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 66–71</span></div><pre><code class="language-html">      &lt;label&gt;Loan officer
+        }</code></pre></div><p class="mb-0">Every dropdown on the page is filled from the database, not hard-coded: officers, states, property types and loan types are <code>SELECT DISTINCT</code> queries. The applicant list is capped at 2,000 so the page stays light on the 100K database.</p></div></div><div class="step-box"><div class="step-bar">5.2 <span class="step-title">— The template turns the options into HTML</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 120–125</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 120–125</span></div><pre><code class="language-html">      &lt;label&gt;Loan officer
         &lt;select id=&quot;officer_id&quot; class=&quot;filter&quot;&gt;
           &lt;option value=&quot;&quot;&gt;All officers&lt;/option&gt;
           {% for o in opts.officers %}&lt;option value=&quot;{{ o[0] }}&quot;&gt;{{ o[1] }} ({{ o[2] }})&lt;/option&gt;{% endfor %}
         &lt;/select&gt;
       &lt;/label&gt;</code></pre></div><p class="mb-0">Jinja's <code>{% for %}</code> loop runs on the server; the browser receives plain <code>&lt;option&gt;</code> tags.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
-<section id="browser" class="mb-5"><h2 class="section-title">6. Step 6 — Clicking Analyze Data (the browser side)</h2><div class="step-box"><div class="step-bar">6.1 <span class="step-title">— syncForm() — keep the form consistent</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 149–158</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 149–158</span></div><pre><code class="language-javascript">function syncForm() {
+<section id="browser" class="mb-5"><h2 class="section-title">6. Step 6 — Clicking Analyze Data (the browser side)</h2><div class="step-box"><div class="step-bar">6.1 <span class="step-title">— syncForm() — keep the form consistent</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 207–216</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 207–216</span></div><pre><code class="language-javascript">function syncForm() {
   const isApplicant = kind.value === &quot;applicant&quot;;
   appSel.disabled = !isApplicant;
   document.querySelectorAll(&quot;.filter&quot;).forEach(el =&gt; el.disabled = isApplicant);
@@ -591,25 +591,26 @@ def index():
 }
 kind.addEventListener(&quot;change&quot;, syncForm);
 appSel.addEventListener(&quot;change&quot;, syncForm);
-syncForm();</code></pre></div><p class="mb-0">Choosing <em>Applicant Risk Report</em> enables the applicant picker and disables the filters (they don't apply to one applicant); the button stays disabled until an applicant is chosen.</p></div></div><div class="step-box"><div class="step-bar">6.2 <span class="step-title">— params() and the Analyze Data click</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 160–178</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 160–178</span></div><pre><code class="language-javascript">function params() {
+syncForm();</code></pre></div><p class="mb-0">Choosing <em>Applicant Risk Report</em> enables the applicant picker and disables the filters (they don't apply to one applicant); the button stays disabled until an applicant is chosen.</p></div></div><div class="step-box"><div class="step-bar">6.2 <span class="step-title">— params() and the Analyze Data click</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 312–326</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 218–223</span></div><pre><code class="language-javascript">function params() {
   const p = { analysis: kind.value, show_steps: $(&quot;show_steps&quot;).checked };
   [&quot;application_id&quot;, &quot;status&quot;, &quot;officer_id&quot;, &quot;state&quot;, &quot;property_type&quot;, &quot;loan_type&quot;, &quot;credit_band&quot;,
    &quot;price_decline_pct&quot;, &quot;job_loss_mult&quot;].forEach(id =&gt; { p[id] = $(id).value; });
   return p;
-}
-
-btn.addEventListener(&quot;click&quot;, async () =&gt; {
+}</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 312–326</span></div><pre><code class="language-javascript">btn.addEventListener(&quot;click&quot;, async () =&gt; {
   btn.disabled = true; setStatus(&quot;Analyzing...&quot;);
   try {
     const r = await fetch(&quot;/api/analyze&quot;, { method: &quot;POST&quot;, headers: { &quot;Content-Type&quot;: &quot;application/json&quot; },
                                             body: JSON.stringify(params()) });
     const d = await r.json().catch(() =&gt; ({}));
     if (!r.ok) { setStatus(d.error || &quot;Analysis failed.&quot;, true); return; }
-    out.value = d.text; out.scrollTop = 0;
+    reportText = d.text;
+    render(d.blocks);
+    $(&quot;copy&quot;).disabled = $(&quot;download&quot;).disabled = false;
     setStatus(`${d.title}: ${d.rows} application${d.rows === 1 ? &quot;&quot; : &quot;s&quot;} analyzed in ${d.seconds}s`);
+    document.querySelector(&quot;.result-bar&quot;).scrollIntoView({ behavior: &quot;smooth&quot;, block: &quot;start&quot; });
   } catch (e) { setStatus(&quot;Lost contact with the server.&quot;, true); }
   finally { syncForm(); }
-});</code></pre></div><p class="mb-0"><code>params()</code> collects every field into one JSON object; the click handler POSTs it to <code>/api/analyze</code>, then either shows the report and a status line or shows the server's error message in red.</p></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>For example, choosing <em>Rejection Analysis</em>, state <em>FL</em> and ticking <em>Show SQL &amp; Pandas steps</em> sends:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">request body</span></div><pre><code class="language-json">{
+});</code></pre></div><p class="mb-0"><code>params()</code> collects every field into one JSON object; the click handler POSTs it to <code>/api/analyze</code>, then either draws the report (Section 13) and a status line, or shows the server's error message in red.</p></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>For example, choosing <em>Rejection Analysis</em>, state <em>FL</em> and ticking <em>Show SQL &amp; Pandas steps</em> sends:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">request body</span></div><pre><code class="language-json">{
   &quot;analysis&quot;: &quot;rejections&quot;,
   &quot;show_steps&quot;: true,
   &quot;application_id&quot;: &quot;&quot;,
@@ -628,7 +629,7 @@ def api_analyze():
     try:
         return jsonify(analysis.run_analysis(params))
     except ValueError as exc:
-        return jsonify({&quot;error&quot;: str(exc)}), 400</code></pre></div></div></div><div class="step-box"><div class="step-bar">7.2 <span class="step-title">— run_analysis() — the conductor</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 788–828</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 788–828</span></div><pre><code class="language-python">def run_analysis(params):
+        return jsonify({&quot;error&quot;: str(exc)}), 400</code></pre></div></div></div><div class="step-box"><div class="step-bar">7.2 <span class="step-title">— run_analysis() — the conductor</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 826–869</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 826–869</span></div><pre><code class="language-python">def run_analysis(params):
     t0 = time.perf_counter()
     kind = params.get(&quot;analysis&quot;, &quot;portfolio&quot;)
     if kind not in REPORTS:
@@ -662,13 +663,16 @@ def api_analyze():
             ctx[&quot;employment&quot;] = trace.sql(
                 conn, EMPLOYMENT_SQL + &quot;WHERE e.customer_id = ?\nORDER BY e.is_primary DESC&quot;,
                 [int(df.iloc[0][&quot;customer_id&quot;])])
-        text = REPORTS[kind](df, ctx)
+        parts = REPORTS[kind](df, ctx)
 
     elapsed = time.perf_counter() - t0
+    text, blocks = &quot;\n&quot;.join(parts), to_blocks(parts)
     if params.get(&quot;show_steps&quot;):
         text += &quot;\n\n&quot; + header(&quot;HOW THIS WAS COMPUTED - SQL and Pandas steps&quot;) + &quot;\n&quot; + trace.render()
-    return {&quot;text&quot;: text, &quot;rows&quot;: int(len(df)), &quot;seconds&quot;: round(elapsed, 3),
-            &quot;title&quot;: ANALYSES[kind]}</code></pre></div><p>In order, it:</p><ol><li><strong>Validates</strong> — unknown analysis, missing applicant, or a price decline outside 0–60% raise <code>ValueError</code> (→ HTTP 400).</li><li><strong>Builds the filters</strong> — for the Applicant report they are replaced by just the application id.</li><li><strong>Opens a <code>Trace</code></strong> that will record every SQL and Pandas step.</li><li><strong>Loads the data</strong> with <code>load_dataset()</code> (Section 8). The Stress Test calls it twice — once without the scenario as a baseline, once with it.</li><li><strong>Fetches notes</strong> only for the reports that show them.</li><li><strong>Dispatches</strong> to the report function through the <code>REPORTS</code> dict (Section 12) and returns text, row count and elapsed time.</li></ol></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0"><code>messages=(kind == "applicant")</code> is a performance decision found by profiling the 100K scale test: writing a text message for every failing rule check cost 10.7 s at 100,000 rows, and only the Applicant report shows them. The decisions themselves are always computed.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+        blocks += [{&quot;type&quot;: &quot;section&quot;, &quot;title&quot;: &quot;How this was computed - SQL and Pandas steps&quot;},
+                   {&quot;type&quot;: &quot;code&quot;, &quot;text&quot;: trace.render()}]
+    return {&quot;text&quot;: text, &quot;blocks&quot;: blocks, &quot;rows&quot;: int(len(df)), &quot;seconds&quot;: round(elapsed, 3),
+            &quot;title&quot;: ANALYSES[kind]}</code></pre></div><p>In order, it:</p><ol><li><strong>Validates</strong> — unknown analysis, missing applicant, or a price decline outside 0–60% raise <code>ValueError</code> (→ HTTP 400).</li><li><strong>Builds the filters</strong> — for the Applicant report they are replaced by just the application id.</li><li><strong>Opens a <code>Trace</code></strong> that will record every SQL and Pandas step.</li><li><strong>Loads the data</strong> with <code>load_dataset()</code> (Section 8). The Stress Test calls it twice — once without the scenario as a baseline, once with it.</li><li><strong>Fetches notes</strong> only for the reports that show them.</li><li><strong>Dispatches</strong> to the report function through the <code>REPORTS</code> dict (Section 12) and returns the report as plain text <em>and</em> as structured blocks, with the row count and elapsed time.</li></ol></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0"><code>messages=(kind == "applicant")</code> is a performance decision found by profiling the 100K scale test: writing a text message for every failing rule check cost 10.7 s at 100,000 rows, and only the Applicant report shows them. The decisions themselves are always computed.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
 <section id="load" class="mb-5"><h2 class="section-title">8. Step 8 — Extracting with SQL: <code>load_dataset()</code></h2><div class="step-box"><div class="step-bar">8.1 <span class="step-title">— load_dataset() — the extraction pipeline</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 144–162</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 144–162</span></div><pre><code class="language-python">def load_dataset(conn, filters=None, trace=None, price_decline_pct=None, job_loss_mult=1.0, messages=True):
     &quot;&quot;&quot;Fetch, merge, compute metrics and apply rules. Returns one row per application.
     messages=False skips writing the per-row rule messages (decisions are still computed).&quot;&quot;&quot;
@@ -928,24 +932,61 @@ warnings        = [
 ]
 risk_grade      = &#x27;D&#x27;
 system_decision = &#x27;Approve&#x27;</code></pre></div><p class="mb-0">Every hard rule passes and the grade is D — a default probability of 11.95% sits just under the 12% line for grade E — so the system would approve, with warnings the loan officer must weigh. A DTI above 43% (multiplier 1.2 → 1.6) or one more late payment (×1.25) would push it past 12% into grade E — an automatic reject.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
-<section id="reports" class="mb-5"><h2 class="section-title">12. Step 12 — Building the Report Text</h2><div class="step-box"><div class="step-bar">12.1 <span class="step-title">— Dispatch and formatting helpers</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 377–393</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 782–783</span></div><pre><code class="language-python">REPORTS = {&quot;portfolio&quot;: report_portfolio, &quot;applicant&quot;: report_applicant, &quot;rejections&quot;: report_rejections,
-           &quot;stress&quot;: report_stress, &quot;notes&quot;: report_notes, &quot;officers&quot;: report_officers}</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 377–393</span></div><pre><code class="language-python">def money(x):
+<section id="reports" class="mb-5"><h2 class="section-title">12. Step 12 — Building the Report</h2><div class="step-box"><div class="step-bar">12.1 <span class="step-title">— Dispatch and formatting helpers</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 377–430</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 820–821</span></div><pre><code class="language-python">REPORTS = {&quot;portfolio&quot;: report_portfolio, &quot;applicant&quot;: report_applicant, &quot;rejections&quot;: report_rejections,
+           &quot;stress&quot;: report_stress, &quot;notes&quot;: report_notes, &quot;officers&quot;: report_officers}</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 377–430</span></div><pre><code class="language-python">def money(x):
     return f&quot;${x:,.0f}&quot;
+
+
+class Marked(str):
+    &quot;&quot;&quot;A piece of report text that also remembers what it is (a header, a section heading or a
+    table), so the web page can draw it as a box or an HTML table while Copy/Download still get
+    the plain text.&quot;&quot;&quot;
+
+    def __new__(cls, text, block):
+        obj = super().__new__(cls, text)
+        obj.block = block
+        return obj
 
 
 def header(title, subtitle=&quot;&quot;):
     line = &quot;=&quot; * 92
-    return f&quot;{line}\n{title}\n{subtitle + chr(10) if subtitle else &#x27;&#x27;}{line}&quot;
+    text = f&quot;{line}\n{title}\n{subtitle + chr(10) if subtitle else &#x27;&#x27;}{line}&quot;
+    return Marked(text, {&quot;type&quot;: &quot;header&quot;, &quot;title&quot;: title, &quot;subtitle&quot;: subtitle})
 
 
 def section(title):
-    return f&quot;\n{title}\n{&#x27;-&#x27; * len(title)}&quot;
+    return Marked(f&quot;\n{title}\n{&#x27;-&#x27; * len(title)}&quot;, {&quot;type&quot;: &quot;section&quot;, &quot;title&quot;: title})
 
 
-def table(df, **fmt):
+def _cell(v, fn=None):
+    if fn is not None:
+        return str(fn(v))
+    if isinstance(v, float):
+        return &quot;-&quot; if pd.isna(v) else f&quot;{v:,.2f}&quot;
+    return str(v)
+
+
+def table(df, full_text=(), **fmt):
+    &quot;&quot;&quot;A table without its index (the usual case). Columns named in full_text are shortened by
+    their formatter in the plain text only - the web page wraps them, so it shows them in full.&quot;&quot;&quot;
     if df.empty:
         return &quot;  (no rows)&quot;
-    return df.to_string(index=False, formatters=fmt or None)</code></pre></div><p class="mb-0">Every report builds a list of text lines and joins them. <code>table()</code> wraps <code>DataFrame.to_string()</code> with per-column formatters, which is how every table in the text box is drawn.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:24%">Analysis</th><th style="width:26%">Function</th><th style="width:50%">Main Pandas operations</th></tr></thead><tbody><tr><td>Portfolio Overview</td><td><code>report_portfolio()</code><br><small>lines 410–467</small></td><td>groupby().agg, reindex, pd.crosstab(margins=True), nlargest</td></tr><tr><td>Applicant Risk Report</td><td><code>report_applicant()</code><br><small>lines 470–559</small></td><td>single-row access, notes filter, comparison DataFrame</td></tr><tr><td>Rejection Analysis</td><td><code>report_rejections()</code><br><small>lines 576–621</small></td><td>str.split().explode(), value_counts, groupby().mean().T, pd.Categorical, crosstab</td></tr><tr><td>Stress Test (price fall + job loss)</td><td><code>report_stress()</code><br><small>lines 624–683</small></td><td>two load_dataset() runs, pd.cut buckets, groupby(observed=False), nlargest</td></tr><tr><td>Loan Officer Notes Review</td><td><code>report_notes()</code><br><small>lines 686–737</small></td><td>drop_duplicates, merge, map, crosstab of Categoricals, groupby().agg with lambda</td></tr><tr><td>Loan Officer Performance</td><td><code>report_officers()</code><br><small>lines 740–779</small></td><td>datetime subtraction, groupby().agg, pivot_table</td></tr></tbody></table></div></div></div><div class="step-box"><div class="step-bar">12.2 <span class="step-title">— One report in full: report_rejections()</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 576–621</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 562–573</span></div><pre><code class="language-python">def categorize_reason(reason):
+    cols = list(df.columns)
+    rows = [[_cell(v, None if c in full_text else fmt.get(c)) for c, v in zip(cols, r)]
+            for r in df.itertuples(index=False)]
+    return Marked(df.to_string(index=False, formatters=fmt or None),
+                  {&quot;type&quot;: &quot;table&quot;, &quot;columns&quot;: [str(c) for c in cols], &quot;rows&quot;: rows})
+
+
+def frame(df):
+    &quot;&quot;&quot;A table whose index is part of the data (crosstab, pivot_table, transposed profiles).&quot;&quot;&quot;
+    names = [str(n) for n in df.index.names if n is not None]
+    corner = &quot; / &quot;.join(names)
+    if df.columns.name:
+        corner = f&quot;{corner} \u2193 / {df.columns.name} \u2192&quot; if corner else f&quot;{df.columns.name} \u2192&quot;
+    rows = [[str(i)] + [_cell(v) for v in r] for i, r in zip(df.index, df.itertuples(index=False))]
+    return Marked(df.to_string(), {&quot;type&quot;: &quot;table&quot;, &quot;columns&quot;: [corner] + [str(c) for c in df.columns],
+                                   &quot;rows&quot;: rows, &quot;index&quot;: True})</code></pre></div><p>Every report builds and returns a list of pieces. Most are plain strings, but <code>header()</code>, <code>section()</code>, <code>table()</code> and <code>frame()</code> return a <code>Marked</code> string: ordinary text (so joining the list still gives the plain report for Copy / Download) that also carries a <code>block</code> dict describing what it is.</p><ul class="mb-0"><li><code>table()</code> keeps the <code>DataFrame.to_string()</code> text and also records the column names and formatted cells, so the page can draw a real HTML table.</li><li><code>frame()</code> does the same for tables whose index is data (crosstabs, pivot tables).</li><li><code>full_text=</code> names a column the plain text shortens (long reject reasons) but the page shows in full, because HTML table cells wrap.</li></ul></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:24%">Analysis</th><th style="width:26%">Function</th><th style="width:50%">Main Pandas operations</th></tr></thead><tbody><tr><td>Portfolio Overview</td><td><code>report_portfolio()</code><br><small>lines 447–504</small></td><td>groupby().agg, reindex, pd.crosstab(margins=True), nlargest</td></tr><tr><td>Applicant Risk Report</td><td><code>report_applicant()</code><br><small>lines 507–596</small></td><td>single-row access, notes filter, comparison DataFrame</td></tr><tr><td>Rejection Analysis</td><td><code>report_rejections()</code><br><small>lines 613–659</small></td><td>str.split().explode(), value_counts, groupby().mean().T, pd.Categorical, crosstab</td></tr><tr><td>Stress Test (price fall + job loss)</td><td><code>report_stress()</code><br><small>lines 662–721</small></td><td>two load_dataset() runs, pd.cut buckets, groupby(observed=False), nlargest</td></tr><tr><td>Loan Officer Notes Review</td><td><code>report_notes()</code><br><small>lines 724–775</small></td><td>drop_duplicates, merge, map, crosstab of Categoricals, groupby().agg with lambda</td></tr><tr><td>Loan Officer Performance</td><td><code>report_officers()</code><br><small>lines 778–817</small></td><td>datetime subtraction, groupby().agg, pivot_table</td></tr></tbody></table></div></div></div><div class="step-box"><div class="step-bar">12.2 <span class="step-title">— One report in full: report_rejections()</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 613–659</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 599–610</span></div><pre><code class="language-python">def categorize_reason(reason):
     &quot;&quot;&quot;Map a stored reject reason back to the rule category it came from.&quot;&quot;&quot;
     text = reason.lower()
     keys = [(&quot;credit score&quot;, &quot;Credit score below minimum&quot;), (&quot;dti&quot;, &quot;Debt-to-income too high&quot;),
@@ -956,13 +997,13 @@ def table(df, **fmt):
     for key, label in keys:
         if key in text:
             return label
-    return &quot;Other (officer judgement)&quot;</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 576–621</span></div><pre><code class="language-python">def report_rejections(df, ctx):
+    return &quot;Other (officer judgement)&quot;</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 613–659</span></div><pre><code class="language-python">def report_rejections(df, ctx):
     closed = df[df[&quot;status&quot;] != &quot;Open&quot;]
     rej = closed[closed[&quot;status&quot;] == &quot;Closed-Rejected&quot;]
     out = [header(&quot;REJECTION ANALYSIS&quot;, f&quot;Filters: {ctx[&#x27;filters_text&#x27;]}  |  {len(closed)} closed applications, &quot;
                                         f&quot;{len(rej)} rejected&quot;)]
     if closed.empty:
-        return &quot;\n&quot;.join(out + [&quot;No closed applications match these filters.&quot;])
+        return out + [&quot;No closed applications match these filters.&quot;]
     out.append(f&quot;\nRejection rate: {len(rej) / len(closed):.0%} of closed applications.&quot;)
 
     out.append(section(&quot;1. Rejection reasons (one application can have several)&quot;))
@@ -978,7 +1019,7 @@ def table(df, **fmt):
     fmt = {&quot;Credit score&quot;: &quot;{:.0f}&quot;, &quot;Income&quot;: &quot;${:,.0f}&quot;, &quot;P(job loss)&quot;: &quot;{:.1%}&quot;,
            &quot;P(price fall)&quot;: &quot;{:.1%}&quot;, &quot;P(default)&quot;: &quot;{:.2%}&quot;}
     prof = prof.apply(lambda row: row.map(lambda v: fmt.get(row.name, &quot;{:.1f}&quot;).format(v)), axis=1)
-    out.append(prof.to_string())
+    out.append(frame(prof))
 
     out.append(section(&quot;3. Approval rate by credit band&quot;))
     cb = (closed.assign(accepted=closed[&quot;status&quot;] == &quot;Closed-Accepted&quot;)
@@ -990,7 +1031,7 @@ def table(df, **fmt):
 
     out.append(section(&quot;4. Did the rules engine agree with the actual decision?&quot;))
     agree = pd.crosstab(closed[&quot;status&quot;], closed[&quot;system_decision&quot;], margins=True, margins_name=&quot;Total&quot;)
-    out.append(agree.to_string())
+    out.append(frame(agree))
     overrides = closed[(closed[&quot;status&quot;] == &quot;Closed-Rejected&quot;) &amp; (closed[&quot;system_decision&quot;] == &quot;Approve&quot;)]
     if not overrides.empty:
         out.append(&quot;\n  Rejected by the officer although every rule passed (judgement calls):&quot;)
@@ -1000,8 +1041,9 @@ def table(df, **fmt):
     out.append(section(&quot;5. Rejected applications&quot;))
     lst = rej[[&quot;application_number&quot;, &quot;applicant_name&quot;, &quot;credit_score&quot;, &quot;back_dti_pct&quot;, &quot;ltv_pct&quot;, &quot;reject_reason&quot;]]
     out.append(table(lst, back_dti_pct=lambda v: f&quot;{v:.1f}%&quot;, ltv_pct=lambda v: f&quot;{v:.1f}%&quot;,
-                     reject_reason=lambda s: (s[:70] + &quot;...&quot;) if len(s) &gt; 73 else s))
-    return &quot;\n&quot;.join(out)</code></pre></div><p class="mb-0">Reject reasons are stored as text joined with <code>"; "</code>. <code>str.split("; ").explode()</code> turns one row with three reasons into three rows, and <code>categorize_reason()</code> maps each back to its rule category before <code>value_counts()</code> counts them.</p></div></div><div class="step-box"><div class="step-bar">12.3 <span class="step-title">— load_notes() — only for the reports that show notes</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 165–173</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 165–173</span></div><pre><code class="language-python">def load_notes(conn, trace, application_ids=None):
+                     reject_reason=lambda s: (s[:70] + &quot;...&quot;) if len(s) &gt; 73 else s,
+                     full_text=(&quot;reject_reason&quot;,)))
+    return out</code></pre></div><p class="mb-0">Reject reasons are stored as text joined with <code>"; "</code>. <code>str.split("; ").explode()</code> turns one row with three reasons into three rows, and <code>categorize_reason()</code> maps each back to its rule category before <code>value_counts()</code> counts them.</p></div></div><div class="step-box"><div class="step-bar">12.3 <span class="step-title">— load_notes() — only for the reports that show notes</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 165–173</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 165–173</span></div><pre><code class="language-python">def load_notes(conn, trace, application_ids=None):
     where, params = &quot;&quot;, []
     if application_ids is not None:
         ids = [int(i) for i in application_ids]
@@ -1009,7 +1051,56 @@ def table(df, **fmt):
             ids = [-1]
         where = f&quot;WHERE n.application_id IN ({&#x27;,&#x27;.join(&#x27;?&#x27; * len(ids))})&quot;
         params = ids
-    return trace.sql(conn, NOTES_SQL.format(where=where), params)</code></pre></div></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>The risk-model block of the Applicant report for Andre Green:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">report_applicant() output (excerpt)</span></div><pre><code class="language-plaintext">Risk model
+    return trace.sql(conn, NOTES_SQL.format(where=where), params)</code></pre></div></div></div><div class="step-box"><div class="step-bar">12.4 <span class="step-title">— to_blocks() — the pieces become structured blocks</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 872–887</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 872–887</span></div><pre><code class="language-python">def to_blocks(parts):
+    &quot;&quot;&quot;Report pieces -&gt; structured blocks for the web page. Plain lines that follow each other
+    are merged into one text block.&quot;&quot;&quot;
+    blocks = []
+    for p in parts:
+        if isinstance(p, Marked):
+            blocks.append(p.block)
+            continue
+        text = str(p).strip(&quot;\n&quot;)
+        if not text.strip():
+            continue
+        if blocks and blocks[-1][&quot;type&quot;] == &quot;text&quot;:
+            blocks[-1][&quot;text&quot;] += &quot;\n&quot; + text
+        else:
+            blocks.append({&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: text})
+    return blocks</code></pre></div><p>Called at the end of <code>run_analysis()</code>. The first four blocks of the Rejection Analysis (table rows shortened here):</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">run_analysis(...)[&quot;blocks&quot;][:4]</span></div><pre><code class="language-json">[
+  {
+    &quot;type&quot;: &quot;header&quot;,
+    &quot;title&quot;: &quot;REJECTION ANALYSIS&quot;,
+    &quot;subtitle&quot;: &quot;Filters: none (all applications)  |  70 closed applications, 31 rejected&quot;
+  },
+  {
+    &quot;type&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;Rejection rate: 44% of closed applications.&quot;
+  },
+  {
+    &quot;type&quot;: &quot;section&quot;,
+    &quot;title&quot;: &quot;1. Rejection reasons (one application can have several)&quot;
+  },
+  {
+    &quot;type&quot;: &quot;table&quot;,
+    &quot;columns&quot;: [
+      &quot;reason&quot;,
+      &quot;applications&quot;
+    ],
+    &quot;rows&quot;: [
+      [
+        &quot;Debt-to-income too high&quot;,
+        &quot;11&quot;
+      ],
+      [
+        &quot;Credit score below minimum&quot;,
+        &quot;5&quot;
+      ],
+      [
+        &quot;...&quot;
+      ]
+    ]
+  }
+]</code></pre></div></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>The risk-model block of the Applicant report for Andre Green:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">report_applicant() output (excerpt)</span></div><pre><code class="language-plaintext">Risk model
 ----------
   Chance of losing income in 12 months .......   2.6%
   Chance local prices fall 10%+ in 12 months .  11.5%
@@ -1026,12 +1117,97 @@ Business rules
 
   System recommendation: APPROVE
   Actual decision: pending (Open)</code></pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
-<section id="response" class="mb-5"><h2 class="section-title">13. Step 13 — Back to the Browser</h2><div class="step-box"><div class="step-bar">13.1 <span class="step-title">— The response</span></div><div class="step-body"><div class="step-file"><mark>app.py</mark><span class="arrow">jsonify(...)</span></div><p>Flask's <code>jsonify</code> turns the dict from <code>run_analysis()</code> into JSON:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">response (text shortened)</span></div><pre><code class="language-json">{
-  &quot;text&quot;: &quot;============================================================================================\nREJECTION ANALYSIS\nFilters: State = FL  |  14 closed applications, ...&quot;,
+<section id="response" class="mb-5"><h2 class="section-title">13. Step 13 — Back to the Browser</h2><div class="step-box"><div class="step-bar">13.1 <span class="step-title">— The response</span></div><div class="step-body"><div class="step-file"><mark>app.py</mark><span class="arrow">jsonify(...)</span></div><p>Flask's <code>jsonify</code> turns the dict from <code>run_analysis()</code> into JSON:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">response (shortened)</span></div><pre><code class="language-json">{
+  &quot;text&quot;: &quot;============================================================================================\nREJECTION ANALYSIS\nFilters:...&quot;,
+  &quot;blocks&quot;: &quot;[ ... see Step 12.4 ... ]&quot;,
   &quot;rows&quot;: 22,
-  &quot;seconds&quot;: 0.126,
+  &quot;seconds&quot;: 0.139,
   &quot;title&quot;: &quot;Rejection Analysis&quot;
-}</code></pre></div><p class="mb-0">The click handler (Section 6.2) puts <code>text</code> in the text box, scrolls to the top, and writes the status line from <code>title</code>, <code>rows</code> and <code>seconds</code>. <strong>Copy</strong> and <strong>Download .txt</strong> work on the text box only — no further server call.</p></div></div><div class="step-box"><div class="step-bar">13.2 <span class="step-title">— What “Show SQL &amp; Pandas steps” adds</span></div><div class="step-body"><div class="step-file"><mark>analysis.Trace.render()</mark></div><p>The same request's trace, appended to the end of the report (the first query's 40 middle columns abbreviated here):</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">report text — trace section</span></div><pre><code class="language-plaintext">HOW THIS WAS COMPUTED - SQL and Pandas steps
+}</code></pre></div><p class="mb-0">The click handler (Section 6.2) keeps <code>text</code> for <strong>Copy</strong> and <strong>Download .txt</strong> (no further server call), passes <code>blocks</code> to <code>render()</code>, and writes the status line from <code>title</code>, <code>rows</code> and <code>seconds</code>.</p></div></div><div class="step-box"><div class="step-bar">13.2 <span class="step-title">— render() — blocks become green boxes and HTML tables</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 226–310</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 226–310</span></div><pre><code class="language-javascript">function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;          // textContent: data is never treated as HTML
+  return e;
+}
+// Column names come from the DataFrame (e.g. &quot;back_dti_pct&quot;); show them as readable headings.
+const WORDS = { pct: &quot;%&quot;, dti: &quot;DTI&quot;, ltv: &quot;LTV&quot;, lgd: &quot;LGD&quot;, pd: &quot;PD&quot;, el: &quot;EL&quot;, usd: &quot;($)&quot;, avg: &quot;Avg&quot;,
+                mo: &quot;(months)&quot;, prob: &quot;chance of&quot;, num: &quot;#&quot; };
+const pretty = s =&gt; !s.includes(&quot;_&quot;) ? s : s.split(&quot;_&quot;).map((w, i) =&gt; {
+  const t = WORDS[w] || w;
+  return i === 0 ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+}).join(&quot; &quot;).replace(&quot;Back DTI&quot;, &quot;Back-end DTI&quot;);
+const isNum = s =&gt; /^[-+]?\$?[\d,]+(\.\d+)?%?$/.test(s.trim()) || s.trim() === &quot;-&quot;;
+
+function renderTable(b) {
+  const t = el(&quot;table&quot;), thead = el(&quot;thead&quot;), hr = el(&quot;tr&quot;);
+  b.columns.forEach((c, i) =&gt; {
+    const th = el(&quot;th&quot;, null, pretty(c));
+    if (i &gt; 0 &amp;&amp; b.rows.length &amp;&amp; b.rows.every(r =&gt; isNum(r[i]))) th.className = &quot;num&quot;;
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr); t.appendChild(thead);
+  const tb = el(&quot;tbody&quot;);
+  b.rows.forEach(r =&gt; {
+    const tr = el(&quot;tr&quot;);
+    if (b.index &amp;&amp; r[0] === &quot;Total&quot;) tr.className = &quot;total&quot;;
+    r.forEach((v, i) =&gt; {
+      const td = el(&quot;td&quot;, null, v);
+      if (b.index &amp;&amp; i === 0) td.className = &quot;rowhead&quot;;
+      else if (isNum(v)) td.className = &quot;num&quot;;
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  return t;
+}
+
+function renderLines(text) {
+  const wrap = el(&quot;div&quot;, &quot;lines&quot;);
+  text.split(&quot;\n&quot;).forEach(line =&gt; {
+    const t = line.replace(/^\s+/, &quot;&quot;);
+    const kv = t.match(/^(.*?\S)\s+\.+\s+(\S.*)$/);             // &quot;Label ....... value&quot;  -&gt;  label | value
+    if (kv) {
+      const row = el(&quot;div&quot;, &quot;kv&quot;);
+      row.appendChild(el(&quot;span&quot;, &quot;k&quot;, kv[1]));
+      row.appendChild(el(&quot;span&quot;, &quot;v&quot;, kv[2]));
+      wrap.appendChild(row);
+      return;
+    }
+    if (/^(System recommendation|Actual decision|RISK GRADE):/.test(t)) {
+      wrap.appendChild(el(&quot;div&quot;, &quot;line strong&quot;, t));
+      return;
+    }
+    const d = el(&quot;div&quot;, &quot;line&quot;, t ||&quot; &quot;);
+    if (/^FAIL\b/.test(t)) d.classList.add(&quot;fail&quot;);
+    else if (/^WARN\b/.test(t)) d.classList.add(&quot;warn&quot;);
+    else if (/^PASS\b/.test(t)) d.classList.add(&quot;pass&quot;);
+    else if (/^\[\d{4}-\d{2}-\d{2}\]/.test(t)) d.classList.add(&quot;head&quot;);      // a loan officer note heading
+    wrap.appendChild(d);
+  });
+  return wrap;
+}
+
+function render(blocks) {
+  results.innerHTML = &quot;&quot;;
+  let box = null;
+  const newBox = title =&gt; { box = el(&quot;div&quot;, &quot;result-box&quot;); if (title) box.appendChild(el(&quot;h3&quot;, null, title)); results.appendChild(box); };
+  for (const b of blocks) {
+    if (b.type === &quot;header&quot;) {
+      const h = el(&quot;div&quot;, &quot;report-title&quot;);
+      h.appendChild(el(&quot;h2&quot;, null, b.title));
+      if (b.subtitle) h.appendChild(el(&quot;p&quot;, null, b.subtitle));
+      results.appendChild(h); box = null;
+    } else if (b.type === &quot;section&quot;) {
+      newBox(b.title);
+    } else {
+      if (!box) newBox();
+      if (b.type === &quot;table&quot;) box.appendChild(renderTable(b));
+      else if (b.type === &quot;code&quot;) box.appendChild(el(&quot;pre&quot;, &quot;code&quot;, b.text));
+      else box.appendChild(renderLines(b.text));
+    }
+  }
+}</code></pre></div><ul class="mb-0"><li>A <code>header</code> block becomes the report title; each <code>section</code> block opens a new light-green box; tables, text and code go into the current box.</li><li><code>renderTable()</code> builds a real table: number columns are right-aligned, crosstab <em>Total</em> rows are bold, and DataFrame column names become readable headings through <code>pretty()</code> (<code>back_dti_pct</code> → <em>Back-end DTI %</em>).</li><li><code>renderLines()</code> colours PASS / WARN / FAIL lines, bolds note headings and the decision lines, and turns dot-leader lines (<em>Probability of default ...... 11.95%</em>) into aligned label/value rows.</li><li>Every value is inserted with <code>textContent</code>, never as HTML, so data from the database can't inject markup.</li><li>CSS wraps all text and table cells, so nothing scrolls sideways.</li></ul></div></div><div class="step-box"><div class="step-bar">13.3 <span class="step-title">— What “Show SQL &amp; Pandas steps” adds</span></div><div class="step-body"><div class="step-file"><mark>analysis.Trace.render()</mark></div><p>The same request's trace. In the plain text it is appended to the end of the report; on the page it is the last box. The first query's 40 middle columns abbreviated here):</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">report text — trace section</span></div><pre><code class="language-plaintext">HOW THIS WAS COMPUTED - SQL and Pandas steps
 ============================================================================================
 [SQL] -&gt; 22 rows
 SELECT a.application_id, a.application_number, a.application_date, a.status,
@@ -1252,7 +1428,7 @@ FROM m5</code></pre></div><p class="mb-0"><code>con.register("apps", apps)</code
             assert np.abs(bounds - pd_).min() &lt; 1e-12, f&quot;{name} grade differs for {app_id} (PD {pd_})&quot;
             boundary_cases.append((name, app_id, pd_, ref.at[app_id, &quot;risk_grade&quot;], other.at[app_id, &quot;risk_grade&quot;]))
     return summarize(results[ref_name]), boundary_cases</code></pre></div></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Result</h5><p class="mb-0">Measured on 100,000 applicants: Python loop ~5.9 s, Pandas ~1.3 s, DuckDB ~0.55 s — identical results row by row (one application sits exactly on the 1.5% grade boundary and is reported by name). Full results and analysis are in the <a href="../MORTGAGE-ANALYSIS-APP.html#scale" target="_blank" rel="noopener">mortgage app article</a>.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
-<section id="callmap" class="mb-5"><h2 class="section-title">15. Call Map — Who Calls What</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Use this as a quick index into the code: where each important function lives, what calls it, and what it calls.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:20%">Function</th><th style="width:18%">Defined at</th><th style="width:28%">Called by</th><th style="width:34%">Calls</th></tr></thead><tbody><tr><td><code>index()</code></td><td><code>app.py:17</code></td><td>browser GET /</td><td>analysis.form_options()</td></tr><tr><td><code>api_analyze()</code></td><td><code>app.py:22</code></td><td>browser POST /api/analyze</td><td>analysis.run_analysis()</td></tr><tr><td><code>ensure_database()</code></td><td><code>db.py:194</code></td><td>app.py at import</td><td>seed_data.build_database() if the DB is missing</td></tr><tr><td><code>build_database()</code></td><td><code>seed_data.py:438</code></td><td>db.ensure_database(), seed_data.py __main__, scale_test.main()</td><td>db.create_schema(), insert_reference(), generate_applicants(), decide_and_annotate()</td></tr><tr><td><code>decide_and_annotate()</code></td><td><code>seed_data.py:373</code></td><td>build_database()</td><td>analysis.load_dataset(), assessment_note()</td></tr><tr><td><code>run_analysis()</code></td><td><code>analysis.py:788</code></td><td>app.api_analyze()</td><td>load_dataset(), load_notes(), REPORTS[kind]()</td></tr><tr><td><code>load_dataset()</code></td><td><code>analysis.py:144</code></td><td>run_analysis(), seed_data.decide_and_annotate()</td><td>build_where(), Trace.sql(), income_summary(), compute_metrics(), apply_rules()</td></tr><tr><td><code>income_summary()</code></td><td><code>analysis.py:123</code></td><td>load_dataset(), scale_test.pandas_engine()</td><td>pandas groupby / join</td></tr><tr><td><code>compute_metrics()</code></td><td><code>analysis.py:184</code></td><td>load_dataset(), scale_test.pandas_engine()</td><td>monthly_payment()</td></tr><tr><td><code>apply_rules()</code></td><td><code>analysis.py:334</code></td><td>load_dataset()</td><td>HARD_RULES, WARNING_RULES</td></tr><tr><td><code>form_options()</code></td><td><code>analysis.py:831</code></td><td>app.index()</td><td>db.session()</td></tr><tr><td><code>main()</code></td><td><code>scale_test.py:272</code></td><td>python scale_test.py</td><td>seed_data.build_database(), python_loop(), pandas_engine(), duckdb_engine(), check_same(), run_analysis()</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="callmap" class="mb-5"><h2 class="section-title">15. Call Map — Who Calls What</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Use this as a quick index into the code: where each important function lives, what calls it, and what it calls.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:20%">Function</th><th style="width:18%">Defined at</th><th style="width:28%">Called by</th><th style="width:34%">Calls</th></tr></thead><tbody><tr><td><code>index()</code></td><td><code>app.py:17</code></td><td>browser GET /</td><td>analysis.form_options()</td></tr><tr><td><code>api_analyze()</code></td><td><code>app.py:22</code></td><td>browser POST /api/analyze</td><td>analysis.run_analysis()</td></tr><tr><td><code>ensure_database()</code></td><td><code>db.py:194</code></td><td>app.py at import</td><td>seed_data.build_database() if the DB is missing</td></tr><tr><td><code>build_database()</code></td><td><code>seed_data.py:438</code></td><td>db.ensure_database(), seed_data.py __main__, scale_test.main()</td><td>db.create_schema(), insert_reference(), generate_applicants(), decide_and_annotate()</td></tr><tr><td><code>decide_and_annotate()</code></td><td><code>seed_data.py:373</code></td><td>build_database()</td><td>analysis.load_dataset(), assessment_note()</td></tr><tr><td><code>run_analysis()</code></td><td><code>analysis.py:826</code></td><td>app.api_analyze()</td><td>load_dataset(), load_notes(), REPORTS[kind]()</td></tr><tr><td><code>load_dataset()</code></td><td><code>analysis.py:144</code></td><td>run_analysis(), seed_data.decide_and_annotate()</td><td>build_where(), Trace.sql(), income_summary(), compute_metrics(), apply_rules()</td></tr><tr><td><code>income_summary()</code></td><td><code>analysis.py:123</code></td><td>load_dataset(), scale_test.pandas_engine()</td><td>pandas groupby / join</td></tr><tr><td><code>compute_metrics()</code></td><td><code>analysis.py:184</code></td><td>load_dataset(), scale_test.pandas_engine()</td><td>monthly_payment()</td></tr><tr><td><code>apply_rules()</code></td><td><code>analysis.py:334</code></td><td>load_dataset()</td><td>HARD_RULES, WARNING_RULES</td></tr><tr><td><code>form_options()</code></td><td><code>analysis.py:890</code></td><td>app.index()</td><td>db.session()</td></tr><tr><td><code>main()</code></td><td><code>scale_test.py:272</code></td><td>python scale_test.py</td><td>seed_data.build_database(), python_loop(), pandas_engine(), duckdb_engine(), check_same(), run_analysis()</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
 </main>
 
 <footer class="text-white py-4 mt-5">

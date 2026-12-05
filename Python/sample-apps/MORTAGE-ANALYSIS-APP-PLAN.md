@@ -1,6 +1,6 @@
 # Mortgage Analysis App — Plan
 
-A sample Flask web app for a mortgage company. It keeps customers' mortgage applications in a SQLite database, together with the loan officers' notes analysing each applicant. In the web page you pick an analysis and some filters, then click **Analyze Data**. Behind the scenes, SQL extracts the data, Pandas applies the underwriting business rules, and the result appears as a plain-text report in a text box.
+A sample Flask web app for a mortgage company. It keeps customers' mortgage applications in a SQLite database, together with the loan officers' notes analysing each applicant. In the web page you pick an analysis and some filters, then click **Analyze Data**. Behind the scenes, SQL extracts the data, Pandas applies the underwriting business rules, and the result appears on the page as a set of light-green boxes, one per report section, with real tables.
 
 The app lives in `mortgage-analysis-app/` next to this plan. All data is **synthetic**, and the risk formulas are simplified models for learning. This is not real underwriting guidance.
 
@@ -17,7 +17,7 @@ The app lives in `mortgage-analysis-app/` next to this plan. All data is **synth
    - If the bank has to foreclose, what percentage of principal does it lose?
 3. **Store the loan officer's own analysis.** Each application gets mortgage notes with ratings, estimates and narrative, so the app can compare human judgement against the model.
 4. **Be transparent.** A "Show SQL & Pandas steps" option prints every SQL query and every Pandas step used to build a report.
-5. **Match the look of `PDF-EXTRACT-APP\Web-App`.** That means the same card layout, label-over-field controls, blue primary button, status line, large monospace text box, and Copy / Download buttons.
+5. **A clear, readable page.** The same navy top bar as the project's documents, the form in a light-blue panel with a dark-blue border, and each section of the result in its own light-green box. Text and tables wrap, so nothing ever scrolls sideways. Copy / Download still give the plain-text report.
 
 ---
 
@@ -43,7 +43,7 @@ analysis.py  ── run_analysis()
    └─ 8. Pandas  the chosen report: groupby / crosstab / pivot_table → formatted text
    │
    ▼
-{ text, rows, seconds }  ──►  shown in the text box
+{ text, blocks, rows, seconds }  ──►  blocks drawn as green boxes; text kept for Copy / Download
 ```
 
 ### Folder layout
@@ -196,8 +196,11 @@ Every analysis respects these filters: status, loan officer, state, property typ
 
 ## 7. User interface
 
-The layout follows `PDF-EXTRACT-APP\Web-App\templates\index.html`.
+The page started from the layout of `PDF-EXTRACT-APP\Web-App` and was then restyled:
 
+- **Top bar:** the sticky navy bar with the RAG Champ logo and an italic yellow tagline, as in the project's documents.
+
+- **Form panel:** light blue with a dark-blue border, holding three groups.
 - **Analysis:** an analysis picker (with a one-line description of each), plus an applicant picker that is enabled only for the Applicant Risk Report.
 - **Filters:** application status, loan officer, state, property type, loan type and credit band. Each dropdown is filled from the database.
 - **Scenario:**
@@ -205,7 +208,13 @@ The layout follows `PDF-EXTRACT-APP\Web-App\templates\index.html`.
   - job-loss environment: today's economy ×1, slowdown ×1.5, recession ×2.5
   - a **Show SQL & Pandas steps** checkbox
 - **Buttons:** **Analyze Data** and **Reset**.
-- **Results:** a status line ("Rejection Analysis: 100 applications analyzed in 0.19s"), a read-only monospace text box, and **Copy** / **Download .txt** buttons.
+- **Results:** a status line ("Rejection Analysis: 100 applications analyzed in 0.19s") and **Copy** / **Download .txt** buttons, then the report title and one **light-green box per section**:
+  - tables are real HTML tables: numbers right-aligned, Total rows in bold, readable column headings
+  - long values such as reject reasons wrap in full instead of being cut short
+  - in the Applicant report, PASS / WARN / FAIL lines are coloured and the risk model is shown as label/value rows
+  - nothing scrolls sideways (checked at 1280 px and 820 px wide)
+
+  How it works: each report returns a list of pieces; `header()`, `section()`, `table()` and `frame()` return text that also carries a structured block. `run_analysis()` returns both the joined plain text and the blocks (`to_blocks()`), and the page's `render()` draws the blocks. Values are inserted with `textContent`, never as HTML.
 
 ---
 

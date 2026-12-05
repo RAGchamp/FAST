@@ -378,19 +378,56 @@ def money(x):
     return f"${x:,.0f}"
 
 
+class Marked(str):
+    """A piece of report text that also remembers what it is (a header, a section heading or a
+    table), so the web page can draw it as a box or an HTML table while Copy/Download still get
+    the plain text."""
+
+    def __new__(cls, text, block):
+        obj = super().__new__(cls, text)
+        obj.block = block
+        return obj
+
+
 def header(title, subtitle=""):
     line = "=" * 92
-    return f"{line}\n{title}\n{subtitle + chr(10) if subtitle else ''}{line}"
+    text = f"{line}\n{title}\n{subtitle + chr(10) if subtitle else ''}{line}"
+    return Marked(text, {"type": "header", "title": title, "subtitle": subtitle})
 
 
 def section(title):
-    return f"\n{title}\n{'-' * len(title)}"
+    return Marked(f"\n{title}\n{'-' * len(title)}", {"type": "section", "title": title})
 
 
-def table(df, **fmt):
+def _cell(v, fn=None):
+    if fn is not None:
+        return str(fn(v))
+    if isinstance(v, float):
+        return "-" if pd.isna(v) else f"{v:,.2f}"
+    return str(v)
+
+
+def table(df, full_text=(), **fmt):
+    """A table without its index (the usual case). Columns named in full_text are shortened by
+    their formatter in the plain text only - the web page wraps them, so it shows them in full."""
     if df.empty:
         return "  (no rows)"
-    return df.to_string(index=False, formatters=fmt or None)
+    cols = list(df.columns)
+    rows = [[_cell(v, None if c in full_text else fmt.get(c)) for c, v in zip(cols, r)]
+            for r in df.itertuples(index=False)]
+    return Marked(df.to_string(index=False, formatters=fmt or None),
+                  {"type": "table", "columns": [str(c) for c in cols], "rows": rows})
+
+
+def frame(df):
+    """A table whose index is part of the data (crosstab, pivot_table, transposed profiles)."""
+    names = [str(n) for n in df.index.names if n is not None]
+    corner = " / ".join(names)
+    if df.columns.name:
+        corner = f"{corner} \u2193 / {df.columns.name} \u2192" if corner else f"{df.columns.name} \u2192"
+    rows = [[str(i)] + [_cell(v) for v in r] for i, r in zip(df.index, df.itertuples(index=False))]
+    return Marked(df.to_string(), {"type": "table", "columns": [corner] + [str(c) for c in df.columns],
+                                   "rows": rows, "index": True})
 
 
 def describe_filters(filters, officers):
@@ -410,7 +447,7 @@ def describe_filters(filters, officers):
 def report_portfolio(df, ctx):
     out = [header("PORTFOLIO OVERVIEW", f"Filters: {ctx['filters_text']}  |  {len(df)} applications")]
     if df.empty:
-        return "\n".join(out + ["No applications match these filters."])
+        return out + ["No applications match these filters."]
 
     out.append(section("1. Applications by status"))
     by_status = (df.groupby("status")
@@ -434,7 +471,7 @@ def report_portfolio(df, ctx):
 
     out.append(section("3. Risk grade x status (pd.crosstab)"))
     xt = pd.crosstab(df["risk_grade"], df["status"], margins=True, margins_name="Total")
-    out.append(xt.to_string())
+    out.append(frame(xt))
 
     out.append(section("4. Credit band mix"))
     cb = df.groupby("credit_band").agg(applications=("application_id", "count"),
@@ -464,12 +501,12 @@ def report_portfolio(df, ctx):
     out.append(f"\nTotal expected loss, Open + Accepted: {money(book['expected_loss_usd'].sum())} "
                f"on {money(book['loan_amount'].sum())} of loans "
                f"({book['expected_loss_usd'].sum() / max(book['loan_amount'].sum(), 1):.2%}).")
-    return "\n".join(out)
+    return out
 
 
 def report_applicant(df, ctx):
     if df.empty:
-        return "Select an applicant to analyze."
+        return ["Select an applicant to analyze."]
     r = df.iloc[0]
     notes = ctx["notes"]
     age = (pd.Timestamp(config.AS_OF_DATE) - pd.Timestamp(r.date_of_birth)).days // 365
@@ -556,7 +593,7 @@ def report_applicant(df, ctx):
         out.append(f"\n  [{n.note_date}] {n.note_type} - {n.note_officer}")
         for line in n.note_text.split("\n"):
             out.append(f"    {line}")
-    return "\n".join(out)
+    return out
 
 
 def categorize_reason(reason):
@@ -579,7 +616,7 @@ def report_rejections(df, ctx):
     out = [header("REJECTION ANALYSIS", f"Filters: {ctx['filters_text']}  |  {len(closed)} closed applications, "
                                         f"{len(rej)} rejected")]
     if closed.empty:
-        return "\n".join(out + ["No closed applications match these filters."])
+        return out + ["No closed applications match these filters."]
     out.append(f"\nRejection rate: {len(rej) / len(closed):.0%} of closed applications.")
 
     out.append(section("1. Rejection reasons (one application can have several)"))
@@ -595,7 +632,7 @@ def report_rejections(df, ctx):
     fmt = {"Credit score": "{:.0f}", "Income": "${:,.0f}", "P(job loss)": "{:.1%}",
            "P(price fall)": "{:.1%}", "P(default)": "{:.2%}"}
     prof = prof.apply(lambda row: row.map(lambda v: fmt.get(row.name, "{:.1f}").format(v)), axis=1)
-    out.append(prof.to_string())
+    out.append(frame(prof))
 
     out.append(section("3. Approval rate by credit band"))
     cb = (closed.assign(accepted=closed["status"] == "Closed-Accepted")
@@ -607,7 +644,7 @@ def report_rejections(df, ctx):
 
     out.append(section("4. Did the rules engine agree with the actual decision?"))
     agree = pd.crosstab(closed["status"], closed["system_decision"], margins=True, margins_name="Total")
-    out.append(agree.to_string())
+    out.append(frame(agree))
     overrides = closed[(closed["status"] == "Closed-Rejected") & (closed["system_decision"] == "Approve")]
     if not overrides.empty:
         out.append("\n  Rejected by the officer although every rule passed (judgement calls):")
@@ -617,8 +654,9 @@ def report_rejections(df, ctx):
     out.append(section("5. Rejected applications"))
     lst = rej[["application_number", "applicant_name", "credit_score", "back_dti_pct", "ltv_pct", "reject_reason"]]
     out.append(table(lst, back_dti_pct=lambda v: f"{v:.1f}%", ltv_pct=lambda v: f"{v:.1f}%",
-                     reject_reason=lambda s: (s[:70] + "...") if len(s) > 73 else s))
-    return "\n".join(out)
+                     reject_reason=lambda s: (s[:70] + "...") if len(s) > 73 else s,
+                     full_text=("reject_reason",)))
+    return out
 
 
 def report_stress(df, ctx):
@@ -634,7 +672,7 @@ def report_stress(df, ctx):
                   f"Scenario: {scen}; job-loss odds x{mult:g}  |  {len(s)} loans "
                   f"({'Open + Accepted' if not ctx['filters'].get('status') else ctx['filters']['status']})")]
     if s.empty:
-        return "\n".join(out + ["No applications match these filters."])
+        return out + ["No applications match these filters."]
 
     out.append(section("1. Baseline vs. stressed"))
     summary = pd.DataFrame({
@@ -680,7 +718,7 @@ def report_stress(df, ctx):
     out.append("\nHow to read this: a borrower usually defaults only when two things happen together - "
                "they lose income AND\nthe home is worth less than the loan, so selling cannot clear it. "
                "Raising either lever pushes both PD and loss up.")
-    return "\n".join(out)
+    return out
 
 
 def report_notes(df, ctx):
@@ -691,7 +729,7 @@ def report_notes(df, ctx):
     out = [header("LOAN OFFICER NOTES REVIEW - officer judgement vs. the risk model",
                   f"Filters: {ctx['filters_text']}  |  {len(m)} applications with a risk assessment note")]
     if m.empty:
-        return "\n".join(out + ["No risk assessment notes match these filters."])
+        return out + ["No risk assessment notes match these filters."]
 
     rank = {lvl: i for i, lvl in enumerate(RISK_ORDER)}
     m["officer_rank"] = m["overall_risk"].map(rank)
@@ -707,7 +745,7 @@ def report_notes(df, ctx):
     out.append(section("1. Officer overall-risk rating (rows) vs. model rating (columns)"))
     xt = pd.crosstab(pd.Categorical(m["overall_risk"], RISK_ORDER), pd.Categorical(m["risk_level"], RISK_ORDER),
                      rownames=["officer"], colnames=["model"], dropna=False)
-    out.append(xt.to_string())
+    out.append(frame(xt))
 
     out.append(section("2. How each officer's estimates compare (officer minus model, percentage points)"))
     per = (m.groupby("officer_name")
@@ -734,13 +772,13 @@ def report_notes(df, ctx):
                           "overall_risk", "risk_level", "prob_default"]]
                      .rename(columns={"overall_risk": "officer_says", "risk_level": "model_says"}),
                      prob_default=lambda v: f"{v:.2%}"))
-    return "\n".join(out)
+    return out
 
 
 def report_officers(df, ctx):
     out = [header("LOAN OFFICER PERFORMANCE", f"Filters: {ctx['filters_text']}  |  {len(df)} applications")]
     if df.empty:
-        return "\n".join(out + ["No applications match these filters."])
+        return out + ["No applications match these filters."]
     d = df.assign(
         is_open=df["status"] == "Open", is_acc=df["status"] == "Closed-Accepted",
         is_rej=df["status"] == "Closed-Rejected",
@@ -775,8 +813,8 @@ def report_officers(df, ctx):
     else:
         pv = pipe.pivot_table(index="officer_name", columns="risk_grade", values="loan_amount",
                               aggfunc="count", fill_value=0)
-        out.append(pv.to_string())
-    return "\n".join(out)
+        out.append(frame(pv))
+    return out
 
 
 REPORTS = {"portfolio": report_portfolio, "applicant": report_applicant, "rejections": report_rejections,
@@ -819,13 +857,34 @@ def run_analysis(params):
             ctx["employment"] = trace.sql(
                 conn, EMPLOYMENT_SQL + "WHERE e.customer_id = ?\nORDER BY e.is_primary DESC",
                 [int(df.iloc[0]["customer_id"])])
-        text = REPORTS[kind](df, ctx)
+        parts = REPORTS[kind](df, ctx)
 
     elapsed = time.perf_counter() - t0
+    text, blocks = "\n".join(parts), to_blocks(parts)
     if params.get("show_steps"):
         text += "\n\n" + header("HOW THIS WAS COMPUTED - SQL and Pandas steps") + "\n" + trace.render()
-    return {"text": text, "rows": int(len(df)), "seconds": round(elapsed, 3),
+        blocks += [{"type": "section", "title": "How this was computed - SQL and Pandas steps"},
+                   {"type": "code", "text": trace.render()}]
+    return {"text": text, "blocks": blocks, "rows": int(len(df)), "seconds": round(elapsed, 3),
             "title": ANALYSES[kind]}
+
+
+def to_blocks(parts):
+    """Report pieces -> structured blocks for the web page. Plain lines that follow each other
+    are merged into one text block."""
+    blocks = []
+    for p in parts:
+        if isinstance(p, Marked):
+            blocks.append(p.block)
+            continue
+        text = str(p).strip("\n")
+        if not text.strip():
+            continue
+        if blocks and blocks[-1]["type"] == "text":
+            blocks[-1]["text"] += "\n" + text
+        else:
+            blocks.append({"type": "text", "text": text})
+    return blocks
 
 
 def form_options():

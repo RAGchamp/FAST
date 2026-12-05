@@ -1,9 +1,9 @@
 """Mortgage Analysis web app.
 
 Choose an analysis and filters, click Analyze Data: the server pulls the matching applications out
-of SQLite with SQL, applies the underwriting business rules with Pandas, and returns a plain-text
-report for the text box. The database is built with 100 synthetic applicants on first run
-(python seed_data.py rebuilds it).
+of SQLite with SQL, applies the underwriting business rules with Pandas, and returns the report
+both as plain text (for Copy / Download) and as blocks the page draws as boxes and tables.
+The database is built with 100 synthetic applicants on first run (python seed_data.py rebuilds it).
 """
 from flask import Flask, jsonify, render_template, request
 
