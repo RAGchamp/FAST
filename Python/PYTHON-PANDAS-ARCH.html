@@ -727,7 +727,78 @@ result = df.groupby("State")["Premium"].mean()</code></pre>
         </div>
       </div>
     </div>
-    <p class="mt-3 mb-0">With 50 million records, the driver must hold the entire DataFrame <em>plus</em> transformation intermediates. <strong>Adding 10 Spark workers will not help this computation.</strong></p>
+    <p class="mt-3 mb-4">With 50 million records, the driver must hold the entire DataFrame <em>plus</em> transformation intermediates. <strong>Adding 10 Spark workers will not help this computation.</strong></p>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <h3 class="h5 mb-3">How to Verify This Yourself</h3>
+        <p>You can test the claim that “a regular Pandas DataFrame runs only on the driver” in a Databricks notebook. Each check below gives evidence you can see.</p>
+
+        <p class="mb-1"><strong>1. Check what kind of object you have</strong></p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">check 1 — object type</span></div>
+          <pre><code class="language-python">import pandas as pd
+pdf = pd.read_parquet("/dbfs/data/policies.parquet")   # or spark_df.toPandas()
+print(type(pdf))   # &lt;class 'pandas.core.frame.DataFrame'&gt;</code></pre>
+        </div>
+        <p>A distributed DataFrame would show <code>pyspark.sql.DataFrame</code> or <code>pyspark.pandas.DataFrame</code>. A plain <code>pandas.DataFrame</code> is an ordinary Python object in one process's memory.</p>
+
+        <p class="mb-1"><strong>2. Compare the machine names</strong></p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">check 2 — hostnames</span></div>
+          <pre><code class="language-python">import socket
+# Where Pandas code runs:
+print("Pandas runs on:   ", socket.gethostname())
+print("Spark driver host:", spark.conf.get("spark.driver.host"))
+
+# Where Spark tasks run (the workers):
+workers = (sc.parallelize(range(100), 16)
+             .map(lambda _: socket.gethostname())
+             .distinct().collect())
+print("Executors run on: ", workers)</code></pre>
+        </div>
+        <p>The Pandas host matches the driver. The executor hosts are different machines. Pandas code never runs on them.</p>
+
+        <p class="mb-1"><strong>3. Look for Spark jobs</strong></p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">check 3 — Spark UI</span></div>
+          <pre><code class="language-python">pdf.groupby("State")["Premium"].mean()                 # Pandas
+spark_df.groupBy("State").avg("Premium").show()        # Spark</code></pre>
+        </div>
+        <p>The Spark cell shows a <strong>“Spark Jobs”</strong> section under the cell, with stages and tasks spread across executors. The Pandas cell shows <strong>no Spark jobs</strong>, and nothing appears in the <strong>Spark UI → Jobs</strong> tab. Spark's scheduler never sees this work, so it can't be distributed.</p>
+
+        <p class="mb-1"><strong>4. Watch the driver's memory</strong></p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">check 4 — driver memory</span></div>
+          <pre><code class="language-python">import psutil, os
+proc = psutil.Process(os.getpid())
+print("Driver process RSS (GB):", proc.memory_info().rss / 1e9)
+print("DataFrame size (GB):    ", pdf.memory_usage(deep=True).sum() / 1e9)</code></pre>
+        </div>
+        <p>Load a larger DataFrame and run this again. The driver process's memory grows by about the DataFrame's size. You can also open <strong>Compute → your cluster → Metrics</strong>: driver memory and CPU go up while worker memory and CPU stay flat.</p>
+
+        <p class="mb-1"><strong>5. Add workers and see that nothing changes</strong></p>
+        <p>Time a heavy Pandas operation (<code>%%time</code>) on a cluster with 2 workers. Resize to 8 workers, or switch to a <strong>Single Node</strong> cluster with no workers, and run it again. The runtime stays about the same. If Pandas used the workers, more workers would make it faster, and a single-node cluster would make it slower.</p>
+
+        <p class="mb-1"><strong>6. Run out of driver memory</strong></p>
+        <p>Increase the data size, for example <code>spark_df.limit(n).toPandas()</code> with a growing <code>n</code>. At some point you'll see an error like <em>“The Python process exited unexpectedly”</em> or <em>“Driver is temporarily unavailable”</em>, even though the workers together have far more free RAM. That shows the limit comes from the driver's RAM alone. Moving to a bigger <strong>driver</strong> instance type raises the limit. Adding workers doesn't.</p>
+
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-3">
+            <thead><tr><th style="width:28%">Test</th><th>What you see with Pandas</th></tr></thead>
+            <tbody>
+              <tr><td><code>type()</code></td><td><code>pandas.DataFrame</code>, not a Spark type</td></tr>
+              <tr><td>Hostname</td><td>Same as the driver host</td></tr>
+              <tr><td>Spark UI</td><td>No jobs or tasks</td></tr>
+              <tr><td>Cluster metrics</td><td>Only the driver's memory and CPU go up</td></tr>
+              <tr><td>More workers</td><td>No speedup</td></tr>
+              <tr><td>Very large data</td><td>Driver runs out of memory while workers sit idle</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-0">The driver is where your notebook's Python interpreter runs, so any library that isn't Spark-aware (Pandas, NumPy, scikit-learn) runs only there. Spark is the only part that sends work to the executors.</p>
+      </div>
+    </div>
     <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
   </section>
 
