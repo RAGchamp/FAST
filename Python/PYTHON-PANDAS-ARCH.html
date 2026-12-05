@@ -1185,6 +1185,40 @@ distributed partitions  ──►  columnar data transfer ──►  Pandas / Nu
     </div>
 
     <div class="step-box">
+      <div class="step-bar">13.0 <span class="step-title">— Arrow in action: see the difference yourself</span></div>
+      <div class="step-body">
+        <p>Without Arrow, Spark converts data <strong>row by row</strong>: each row is serialized in the JVM, sent to Python, and deserialized into Python objects. With Arrow, whole <strong>columns</strong> are sent as binary blocks that Pandas and NumPy can use almost directly. Arrow is used in three places:</p>
+        <ul>
+          <li><code>spark_df.toPandas()</code>: Spark → Pandas on the driver</li>
+          <li><code>spark.createDataFrame(pandas_df)</code>: Pandas → Spark</li>
+          <li>Pandas UDFs: Spark executors ↔ Python workers (13.1 below)</li>
+        </ul>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">arrow_benchmark.py</span></div>
+          <pre><code class="language-python">import time
+
+# 2 million policies, a size that safely fits in driver memory
+sample = spark.read.table("insurance.policies").limit(2_000_000).cache()
+sample.count()                      # materialize the cache first
+
+# Without Arrow: row-by-row conversion
+spark.conf.set("spark.sql.execution.arrow.pyspark.enabled", "false")
+t = time.time(); pdf = sample.toPandas(); print(f"No Arrow:   {time.time()-t:.1f}s")
+
+# With Arrow: columnar transfer (the default on Databricks)
+spark.conf.set("spark.sql.execution.arrow.pyspark.enabled", "true")
+t = time.time(); pdf = sample.toPandas(); print(f"With Arrow: {time.time()-t:.1f}s")</code></pre>
+        </div>
+        <p>On typical data, the Arrow version is often <strong>10× faster or more</strong>. The exact numbers depend on column types and cluster size.</p>
+        <p class="mb-1"><strong>Useful settings:</strong></p>
+        <ul class="mb-0">
+          <li><code>spark.sql.execution.arrow.pyspark.fallback.enabled</code>: if a column type isn't supported by Arrow (for example some nested types), Spark quietly falls back to the slow path. Set it to <code>false</code> to get an error instead, so you notice.</li>
+          <li><code>spark.sql.execution.arrow.maxRecordsPerBatch</code> (default 10,000): the number of rows per Arrow batch sent to Pandas UDFs. Lower it if wide rows cause Python worker memory errors.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
       <div class="step-bar">13.1 <span class="step-title">— Pandas UDFs: your Pandas logic, Spark's distribution</span></div>
       <div class="step-body">
         <div class="code-window">
@@ -1203,18 +1237,179 @@ def calculate_risk(premium: pd.Series) -> pd.Series:
           <li>Results are returned to Spark.</li>
           <li>Spark continues distributed processing.</li>
         </ol>
-        <p class="mb-0">This is <strong>different</strong> from Pandas API on Spark: here you write genuine Pandas code that Spark invokes on distributed batches — ideal for incorporating an existing Python/Pandas algorithm into a distributed pipeline.</p>
+        <p>This is <strong>different</strong> from Pandas API on Spark: here you write genuine Pandas code that Spark invokes on distributed batches — ideal for incorporating an existing Python/Pandas algorithm into a distributed pipeline.</p>
+        <p class="mb-1"><strong>Using it</strong> on the 50 million policies. Each executor processes its own partitions, about 10,000 rows per batch:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">use_pandas_udf.py</span></div>
+          <pre><code class="language-python">policies = spark.read.table("insurance.policies")
+scored = policies.withColumn("RiskPremium", calculate_risk("Premium"))
+scored.select("PolicyId", "Premium", "RiskPremium").show(5)</code></pre>
+        </div>
+        <p class="mb-1"><strong>Why not a plain Python UDF?</strong> A regular <code>@udf</code> calls your function <em>once per row</em>, with row-by-row serialization:</p>
+        <div class="code-window mb-0">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">slow_vs_fast_udf.py</span></div>
+          <pre><code class="language-python">from pyspark.sql import functions as F
+from pyspark.sql.functions import udf
+
+@udf("double")                          # SLOW: 50 million Python calls
+def calculate_risk_slow(premium):
+    return premium * 1.15
+
+# calculate_risk (the Pandas UDF): ~5,000 calls on 10,000-row batches,
+# each one a vectorized NumPy multiplication. Often 10–100x faster.
+#
+# Best of all: if a built-in Spark expression can do it, no Python at all:
+policies.withColumn("RiskPremium", F.col("Premium") * 1.15)</code></pre>
+        </div>
       </div>
     </div>
 
-    <div class="card shadow-sm accent-red">
+    <div class="step-box">
+      <div class="step-bar">13.2 <span class="step-title">— Other kinds of Pandas UDF, with examples</span></div>
+      <div class="step-body">
+        <p>The Series → Series UDF above is the simplest kind. Spark also supports other shapes of Pandas function, each suited to a different job.</p>
+
+        <p class="mb-1"><strong>a) Grouped aggregation (Series → scalar):</strong> a custom aggregate that Spark doesn't have built in. Example: average premium per state, <em>weighted by coverage</em>.</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">grouped_agg_udf.py</span></div>
+          <pre><code class="language-python">import numpy as np
+
+@pandas_udf("double")
+def weighted_avg(premium: pd.Series, coverage: pd.Series) -> float:
+    return float(np.average(premium, weights=coverage))
+
+(policies.groupBy("State")
+         .agg(weighted_avg("Premium", "Coverage").alias("WeightedAvgPremium"))
+         .show())</code></pre>
+        </div>
+
+        <p class="mb-1"><strong>b) Iterator of Series:</strong> runs expensive setup <em>once per task</em> rather than once per batch. Example: scoring every policy with a trained scikit-learn model.</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">iterator_udf_scoring.py</span></div>
+          <pre><code class="language-python">from typing import Iterator, Tuple
+import joblib
+
+@pandas_udf("double")
+def claim_probability(batches: Iterator[Tuple[pd.Series, pd.Series, pd.Series]]
+                      ) -> Iterator[pd.Series]:
+    model = joblib.load("/dbfs/models/claim_model.pkl")   # loaded ONCE per task
+    for premium, age, prior_claims in batches:
+        X = pd.DataFrame({"Premium": premium, "Age": age, "PriorClaims": prior_claims})
+        yield pd.Series(model.predict_proba(X)[:, 1])
+
+scored = policies.withColumn(
+    "ClaimProb", claim_probability("Premium", "Age", "PriorClaims"))</code></pre>
+        </div>
+        <p>The model is trained in Pandas on a sample (Section 12), then applied to all 50 million policies in parallel across the cluster.</p>
+
+        <p class="mb-1"><strong>c) <code>groupBy().applyInPandas()</code>:</strong> each group arrives as a <em>complete Pandas DataFrame</em>, and you return a DataFrame. Use it when the logic needs a whole group at once. Example: normalizing premiums <em>within each state</em> and flagging outliers.</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">apply_in_pandas.py</span></div>
+          <pre><code class="language-python">def flag_outliers(state_df: pd.DataFrame) -> pd.DataFrame:
+    mean, std = state_df["Premium"].mean(), state_df["Premium"].std()
+    state_df["PremiumZ"] = (state_df["Premium"] - mean) / std
+    state_df["IsOutlier"] = state_df["PremiumZ"].abs() > 3
+    return state_df[["PolicyId", "State", "Premium", "PremiumZ", "IsOutlier"]]
+
+result = (policies.groupBy("State")
+                  .applyInPandas(flag_outliers,
+                      schema="PolicyId long, State string, Premium double, "
+                             "PremiumZ double, IsOutlier boolean"))</code></pre>
+        </div>
+        <p>Each state is processed as one Pandas DataFrame on one executor, and different states are processed in parallel. <strong>Watch out:</strong> a single group must fit in one Python worker's memory. If California has 6 million policies, that one group is about 6 million rows on one machine. For very skewed groups, add a sub-key, such as <code>State</code> plus <code>PolicyYear</code>.</p>
+
+        <p class="mb-1"><strong>d) <code>mapInPandas()</code>:</strong> processes each partition as a stream of Pandas DataFrames and can change the number of rows. Example: expanding each policy into one row per coverage month.</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">map_in_pandas.py</span></div>
+          <pre><code class="language-python">def explode_months(batches: Iterator[pd.DataFrame]) -> Iterator[pd.DataFrame]:
+    for df in batches:
+        df = df.assign(Month=[list(range(1, 13))] * len(df)).explode("Month")
+        df["MonthlyPremium"] = df["Premium"] / 12
+        yield df[["PolicyId", "Month", "MonthlyPremium"]]
+
+monthly = (policies.select("PolicyId", "Premium")
+                   .mapInPandas(explode_months,
+                       schema="PolicyId long, Month int, MonthlyPremium double"))</code></pre>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:30%">Type</th><th>Input → Output</th><th>Typical use</th></tr></thead>
+            <tbody>
+              <tr><td>Series → Series</td><td>Column batch → column batch, same length</td><td>Vectorized column transforms</td></tr>
+              <tr><td>Series → scalar</td><td>All values of a group → one value</td><td>Custom aggregates (weighted average, percentiles)</td></tr>
+              <tr><td>Iterator of Series</td><td>Stream of batches → stream of batches</td><td>Model scoring with one-time setup</td></tr>
+              <tr><td><code>applyInPandas</code></td><td>Whole group DataFrame → DataFrame</td><td>Per-group models, normalization, time series</td></tr>
+              <tr><td><code>mapInPandas</code></td><td>Partition batches → any number of rows</td><td>Row expansion, filtering, custom parsing</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-red mb-4">
       <div class="card-body">
         <h5>The <code>toPandas()</code> trap</h5>
         <div class="code-window">
           <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">danger.py</span></div>
           <pre><code class="language-python">pdf = spark_df.toPandas()   # spark_df has 100 million records</code></pre>
         </div>
-        <p class="mb-0">Spark <strong>collects the entire dataset to the driver</strong> and builds a regular Pandas DataFrame there. If it exceeds driver memory, the job fails with an out-of-memory error. Databricks recommends <code>toPandas()</code> only when the result is small enough for driver memory — filter and aggregate in Spark first.</p>
+        <p>Spark <strong>collects the entire dataset to the driver</strong> and builds a regular Pandas DataFrame there. If it exceeds driver memory, the job fails with an out-of-memory error. Databricks recommends <code>toPandas()</code> only when the result is small enough for driver memory — filter and aggregate in Spark first.</p>
+        <p class="mb-1"><strong>What failure looks like.</strong> You'll usually see one of these:</p>
+        <ul class="mb-0">
+          <li><code>Total size of serialized results of N tasks (4.1 GiB) is bigger than spark.driver.maxResultSize (4.0 GiB)</code>: Spark stopped the collect to protect the driver.</li>
+          <li><em>“The Python process exited unexpectedly”</em> or <em>“Driver is temporarily unavailable”</em>: the driver ran out of memory, and the notebook state is lost.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <h5>Safe patterns instead of a full <code>toPandas()</code></h5>
+
+        <p class="mb-1"><strong>1. Aggregate first, then collect the small result.</strong> 50 million rows become 50 rows:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">safe_aggregate.py</span></div>
+          <pre><code class="language-python"># BAD:  pdf = policies.toPandas(); pdf.groupby("State")["Premium"].mean()
+# GOOD:
+state_avg_pdf = (policies.groupBy("State")
+                         .agg(F.avg("Premium").alias("AvgPremium"))
+                         .toPandas())                      # 50 rows on the driver</code></pre>
+        </div>
+
+        <p class="mb-1"><strong>2. Select only the columns you need and filter the rows.</strong> 30 columns × 50 million rows is a very different size from 3 columns × 400,000 rows:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">safe_filter.py</span></div>
+          <pre><code class="language-python">ny_pdf = (policies.filter((F.col("State") == "NY") & (F.col("PolicyYear") == 2025))
+                  .select("PolicyId", "Premium", "ClaimCount")
+                  .toPandas())</code></pre>
+        </div>
+
+        <p class="mb-1"><strong>3. Sample for exploration and modeling.</strong></p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">safe_sample.py</span></div>
+          <pre><code class="language-python">sample_pdf = policies.sample(fraction=0.01, seed=42).toPandas()   # ~500K rows</code></pre>
+        </div>
+
+        <p class="mb-1"><strong>4. Check the size before you collect.</strong> A small guard function:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">safe_to_pandas.py</span></div>
+          <pre><code class="language-python">def safe_to_pandas(sdf, max_rows=5_000_000):
+    n = sdf.count()
+    if n &gt; max_rows:
+        raise ValueError(f"{n:,} rows is too many for the driver; "
+                         f"aggregate, filter or sample first.")
+    return sdf.toPandas()
+
+pdf = safe_to_pandas(policies.filter(F.col("State") == "VT"))</code></pre>
+        </div>
+
+        <p class="mb-1"><strong>5. Don't collect at all.</strong> Often you don't need a Pandas DataFrame:</p>
+        <ul class="mb-0">
+          <li>To <strong>look at</strong> data, use <code>display(spark_df)</code> or <code>spark_df.show()</code>. These bring back only the first rows.</li>
+          <li>To <strong>save</strong> results, write them from the executors: <code>spark_df.write.saveAsTable("insurance.scored_policies")</code>.</li>
+          <li>To <strong>apply Pandas logic</strong> to all of the data, use a Pandas UDF or <code>applyInPandas</code> (13.1–13.2), so the work stays on the cluster.</li>
+        </ul>
       </div>
     </div>
     <p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p>
