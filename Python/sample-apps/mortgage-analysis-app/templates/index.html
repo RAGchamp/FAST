@@ -74,10 +74,38 @@
   .result-box th { background:#d4efdf; color:var(--box-title); text-align:left; font-weight:600; }
   .result-box th, .result-box td { padding:6px 8px; border:1px solid #cfe9da; vertical-align:top; overflow-wrap:anywhere; }
   .result-box td.num, .result-box th.num { text-align:right; white-space:nowrap; }
+  .result-box td.center, .result-box th.center { text-align:center; white-space:nowrap; }
   .result-box tr.total td { font-weight:700; background:#f3fbf6; }
   .result-box td.rowhead { font-weight:600; background:#f3fbf6; }
   .result-box pre.code { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-family:Consolas, monospace;
                          font-size:.8rem; background:#fff; border:1px solid var(--box-border); border-radius:6px; padding:10px; }
+
+  /* SQL and Pandas steps shown like an editor window (VS Code Dark+ colors). Lines wrap, never scroll sideways. */
+  .vscode { background:#1e1e1e; border-radius:8px; overflow:hidden; border:1px solid #111;
+            box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  .vscode-bar { display:flex; align-items:center; gap:8px; background:#323233; padding:7px 12px; }
+  .vscode-bar .dot { width:11px; height:11px; border-radius:50%; display:inline-block; }
+  .vscode-bar .dot.r { background:#ff5f57; } .vscode-bar .dot.y { background:#febc2e; } .vscode-bar .dot.g { background:#28c840; }
+  .vscode-tab { margin-left:10px; color:#cccccc; font:12px "Segoe UI", system-ui, sans-serif; background:#1e1e1e;
+                padding:4px 12px; border-radius:4px 4px 0 0; border-top:1px solid #0078d4; }
+  .vscode-body { counter-reset:ln; padding:10px 0; font-family:Consolas, "Cascadia Code", "Courier New", monospace;
+                 font-size:.82rem; line-height:1.55; color:#d4d4d4; }
+  .vscode-body .cl { counter-increment:ln; display:flex; padding-right:14px; }
+  .vscode-body .cl:hover { background:#2a2d2e; }
+  .vscode-body .cl::before { content:counter(ln); flex:0 0 3.2em; text-align:right; padding-right:1.4em;
+                             color:#858585; user-select:none; }
+  .vscode-body .cl .src { flex:1; white-space:pre-wrap; overflow-wrap:anywhere; min-width:0; }
+  .vscode-body .step { color:#4ec9b0; font-weight:700; }        /* [SQL] / [PANDAS] tag */
+  .vscode-body .meta { color:#6a9955; font-style:italic; }      /* -> 100 rows */
+  .vscode-body .kw   { color:#569cd6; }                         /* SQL keywords */
+  .vscode-body .fn   { color:#dcdcaa; }                         /* function / method calls */
+  .vscode-body .str  { color:#ce9178; }                         /* strings */
+  .vscode-body .num  { color:#b5cea8; }                         /* numbers */
+  .vscode-body .com  { color:#6a9955; font-style:italic; }      /* comments */
+  .vscode-body .id   { color:#9cdcfe; }                         /* column names / identifiers */
+  .vscode-body .tbl  { color:#4ec9b0; }                         /* table aliases */
+  .vscode-body .op   { color:#d4d4d4; }
+  .vscode-body .ctl  { color:#c586c0; }                         /* params = / keyword args */
 </style>
 </head>
 <body>
@@ -242,7 +270,8 @@ function renderTable(b) {
   const t = el("table"), thead = el("thead"), hr = el("tr");
   b.columns.forEach((c, i) => {
     const th = el("th", null, pretty(c));
-    if (i > 0 && b.rows.length && b.rows.every(r => isNum(r[i]))) th.className = "num";
+    if ((b.center || []).includes(i)) th.className = "center";
+    else if (i > 0 && b.rows.length && b.rows.every(r => isNum(r[i]))) th.className = "num";
     hr.appendChild(th);
   });
   thead.appendChild(hr); t.appendChild(thead);
@@ -253,6 +282,7 @@ function renderTable(b) {
     r.forEach((v, i) => {
       const td = el("td", null, v);
       if (b.index && i === 0) td.className = "rowhead";
+      else if ((b.center || []).includes(i)) td.className = "center";
       else if (isNum(v)) td.className = "num";
       tr.appendChild(td);
     });
@@ -288,6 +318,95 @@ function renderLines(text) {
   return wrap;
 }
 
+// ---- Code view: the SQL / Pandas trace drawn like a VS Code editor (Dark+ colors) ----
+const SQL_KW = new Set(("SELECT FROM WHERE AND OR NOT AS JOIN LEFT RIGHT INNER OUTER FULL CROSS ON GROUP BY ORDER " +
+  "HAVING LIMIT OFFSET DISTINCT CASE WHEN THEN ELSE END IN IS NULL LIKE BETWEEN ASC DESC UNION ALL WITH EXISTS " +
+  "COUNT SUM AVG MIN MAX COALESCE IFNULL CAST ROUND OVER PARTITION TRUE FALSE").split(" "));
+const SQL_FN = new Set("COUNT SUM AVG MIN MAX COALESCE IFNULL CAST ROUND".split(" "));
+// Python: storage keywords are blue in VS Code Dark+, control-flow keywords purple.
+const PY_KW = new Set("def class lambda None True False and or not in is self global nonlocal".split(" "));
+const PY_CTL = new Set("if elif else for while return yield try except finally with as import from pass break continue raise del assert".split(" "));
+const TOKEN = /(--.*$|#.*$)|("""[\s\S]*?"""|"""[\s\S]*$|'(?:[^'\\]|\\.|'')*'?|"(?:[^"\\]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|(->|\|\||<=|>=|!=|==|[=<>+\-*\/%(),.;:\[\]{}&|~^@])|(\s+|.)/gm;
+
+function span(cls, text) { return cls ? el("span", cls, text) : document.createTextNode(text); }
+
+// state.inDoc carries a Python docstring that spans several lines from one line to the next.
+function highlightLine(line, mode, state) {
+  const frag = document.createDocumentFragment();
+  let m = /^(\[(?:SQL|PANDAS)\])(.*)$/.exec(line);
+  if (m) {                                   // step header, e.g. "[SQL] Step 2 -> 123 rows"
+    frag.appendChild(span("step", m[1]));
+    frag.appendChild(span("meta", m[2]));
+    return frag;
+  }
+  if (state.inDoc) {                         // inside a multi-line docstring
+    const end = line.indexOf('"""');
+    if (end < 0) { frag.appendChild(span("str", line)); return frag; }
+    frag.appendChild(span("str", line.slice(0, end + 3)));
+    line = line.slice(end + 3);
+    state.inDoc = false;
+  }
+  if (mode === "sql" && (m = /^(\s*)(params)(\s*=\s*)(.*)$/.exec(line))) {
+    frag.appendChild(span(null, m[1])); frag.appendChild(span("ctl", m[2])); frag.appendChild(span("op", m[3]));
+    line = m[4];
+  }
+  const toks = [...line.matchAll(TOKEN)];
+  const solid = toks.filter(x => !/^\s+$/.test(x[0]));
+  toks.forEach(t => {
+    const [text, com, str, num, word, op] = t;
+    const k = solid.indexOf(t);
+    const next = k >= 0 && solid[k + 1] ? solid[k + 1][0] : "";
+    const prev = k > 0 ? solid[k - 1][0] : "";
+    let cls = null;
+    if (com) cls = (mode === "sql") === com.startsWith("--") ? "com" : null;
+    else if (str) {
+      cls = "str";
+      if (str.startsWith('"""') && (str.length < 6 || !str.endsWith('"""'))) state.inDoc = true;
+    }
+    else if (num) cls = "num";
+    else if (word) {
+      if (mode === "sql") {
+        const up = word.toUpperCase();
+        if (SQL_FN.has(up) && next === "(") cls = "fn";
+        else if (SQL_KW.has(up)) cls = "kw";
+        else if (next === ".") cls = "tbl";
+        else cls = "id";
+      } else {
+        if (/^[rfbu]{1,2}$/i.test(word) && /^['"]/.test(next)) cls = "kw";   // f"..." prefix
+        else if (PY_CTL.has(word)) cls = "ctl";
+        else if (PY_KW.has(word)) cls = "kw";
+        else if (next === "(" || prev === "def") cls = "fn";
+        else if (/^(pd|np|config)$/.test(word)) cls = "tbl";
+        else cls = "id";
+      }
+    } else if (op) cls = "op";
+    frag.appendChild(span(cls, text));
+  });
+  return frag;
+}
+
+function renderCode(text) {
+  const win = el("div", "vscode");
+  const bar = el("div", "vscode-bar");
+  ["r", "y", "g"].forEach(c => bar.appendChild(el("span", "dot " + c)));
+  bar.appendChild(el("span", "vscode-tab", "computation_steps.sql"));
+  win.appendChild(bar);
+  const body = el("div", "vscode-body");
+  let mode = "sql";
+  const state = { inDoc: false };
+  for (const line of text.split("\n")) {
+    if (line.startsWith("[SQL]")) { mode = "sql"; state.inDoc = false; }
+    else if (line.startsWith("[PANDAS]")) { mode = "py"; state.inDoc = false; }
+    const row = el("div", "cl");
+    const src = el("span", "src");
+    if (line) src.appendChild(highlightLine(line, mode, state)); else src.textContent = " ";
+    row.appendChild(src);
+    body.appendChild(row);
+  }
+  win.appendChild(body);
+  return win;
+}
+
 function render(blocks) {
   results.innerHTML = "";
   let box = null;
@@ -303,7 +422,7 @@ function render(blocks) {
     } else {
       if (!box) newBox();
       if (b.type === "table") box.appendChild(renderTable(b));
-      else if (b.type === "code") box.appendChild(el("pre", "code", b.text));
+      else if (b.type === "code") box.appendChild(renderCode(b.text));
       else box.appendChild(renderLines(b.text));
     }
   }

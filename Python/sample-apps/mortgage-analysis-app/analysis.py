@@ -10,6 +10,9 @@ Flow for every request:
   5. Pandas- apply_rules() runs the underwriting rules and records pass/fail with reasons.
   6. Pandas- the chosen report groups, pivots and formats the result as plain text.
 """
+import inspect
+import linecache
+import os
 import time
 from textwrap import dedent
 
@@ -86,24 +89,98 @@ RISK_ORDER = ["Low", "Moderate", "Elevated", "High", "Severe"]
 
 class Trace:
     """Runs SQL through pandas.read_sql_query and records each SQL and Pandas step, so the
-    report can show exactly how it was produced."""
+    report can show exactly how it was produced - and where in the source code each step lives."""
 
     def __init__(self):
-        self.steps = []
+        self.steps = []     # (kind, text, location, what)
 
     def sql(self, conn, query, params=()):
         df = pd.read_sql_query(query, conn, params=list(params))
-        text = f"[SQL] -> {len(df)} rows\n" + dedent(query).strip()
+        text = f"[SQL] Step {len(self.steps) + 1} -> {len(df)} rows\n" + dedent(query).strip()
         if params:
             text += f"\n  params = {list(params)}"
-        self.steps.append(text)
+        loc, what = _sql_source(query)
+        call_loc, call_name = _caller()
+        self.steps.append(("SQL", text, loc, f"{what}, run by {call_name} at line {call_loc.split(':')[1]}"))
         return df
 
-    def pandas(self, text):
-        self.steps.append(f"[PANDAS] {text}")
+    def pandas(self, text, prev=0):
+        """Record a Pandas step and the real code behind it. prev=N: the code is the N source lines
+        just above this call; prev=0: the code is the whole calling function (minus its tracing)."""
+        loc, what, code = _pandas_source(prev)
+        note = "\n".join("# " + line.strip() for line in text.split("\n"))
+        self.steps.append(("PANDAS", f"[PANDAS] Step {len(self.steps) + 1} -> {what}\n{note}\n{code}",
+                           loc, what))
 
     def render(self):
-        return "\n\n".join(self.steps)
+        """A comment header listing where each step's code lives, then the steps themselves."""
+        rows = [(f"Step {i}", kind, loc, what) for i, (kind, _, loc, what) in enumerate(self.steps, 1)]
+        widths = [max((len(r[c]) for r in rows), default=0) for c in range(3)]
+        header = ["-- Where to find this code in the mortgage-analysis-app folder (file:lines)", "--"]
+        header += [f"--   {s:<{widths[0]}}  {k:<{widths[1]}}  {l:<{widths[2]}}  {w}" for s, k, l, w in rows]
+        return "\n".join(header) + "\n\n" + "\n\n".join(text for _, text, _, _ in self.steps)
+
+
+_THIS_FILE = os.path.basename(__file__)
+
+
+def _caller():
+    """The analysis.py function that called Trace.sql -> ('file:line', 'name()')."""
+    frame = inspect.stack()[2]
+    return f"{_THIS_FILE}:{frame.lineno}", f"{frame.function}()"
+
+
+def _pandas_source(prev):
+    """The code behind a Trace.pandas call -> ('file:lines', 'description', code text)."""
+    frame = inspect.stack()[2]
+    name, call_line = frame.function, frame.lineno
+    if prev:
+        first = call_line - prev
+        lines = [linecache.getline(__file__, n) for n in range(first, call_line)]
+        return (f"{_THIS_FILE}:{first}" + (f"-{call_line - 1}" if prev > 1 else ""),
+                f"{name}() line {first}" if prev == 1 else f"{name}() lines {first}-{call_line - 1}",
+                dedent("".join(lines)).rstrip())
+    lines, start = inspect.getsourcelines(frame.frame.f_code)
+    return (f"{_THIS_FILE}:{start}-{start + len(lines) - 1}", f"{name}()",
+            dedent("".join(_without_tracing(lines))).rstrip())
+
+
+def _without_tracing(lines):
+    """Drop the 'if trace:' blocks - they only describe the work, they are not part of it."""
+    out, skip_indent = [], None
+    for line in lines:
+        indent = len(line) - len(line.lstrip())
+        if skip_indent is not None:
+            if not line.strip() or indent > skip_indent:
+                continue
+            skip_indent = None
+        if line.strip() == "if trace:":
+            skip_indent = indent
+            continue
+        out.append(line)
+    return out
+
+
+def _sql_source(query):
+    """Which *_SQL constant a query was built from -> ('file:first-last', 'NAME_SQL')."""
+    head = dedent(query).strip()[:60]
+    for name, value in globals().items():
+        if name.endswith("_SQL") and isinstance(value, str) and dedent(value).strip()[:60] == head:
+            return f"{_THIS_FILE}:{_SQL_LINES[name]}", name
+    return _THIS_FILE, "inline query"
+
+
+def _constant_lines():
+    """NAME_SQL -> 'first-last' line numbers of its triple-quoted definition in this file."""
+    found, src = {}, open(__file__, encoding="utf-8").read().splitlines()
+    for i, line in enumerate(src):
+        if line.split(" = ")[0].endswith("_SQL") and line.rstrip().endswith('"""') and " = " in line:
+            end = next(j for j in range(i + 1, len(src)) if src[j].strip() == '"""')
+            found[line.split(" = ")[0]] = f"{i + 1}-{end + 1}"
+    return found
+
+
+_SQL_LINES = _constant_lines()
 
 
 # =============================================================================== loading
@@ -151,14 +228,14 @@ def load_dataset(conn, filters=None, trace=None, price_decline_pct=None, job_los
     apps["years_since_bankruptcy"] = pd.to_numeric(apps["years_since_bankruptcy"]).astype(float)
     emp = trace.sql(conn, EMPLOYMENT_SQL)
     df = apps.merge(income_summary(emp, trace), on="customer_id", how="left")
-    trace.pandas("applications.merge(income_summary, on='customer_id', how='left')")
+    trace.pandas("applications.merge(income_summary, on='customer_id', how='left')", prev=1)
     df = compute_metrics(df, price_decline_pct, job_loss_mult, trace)
     df = apply_rules(df, trace, messages)
     band = (filters or {}).get("credit_band")
     if band and not df.empty:
         df = df[df["credit_band"] == band]
         trace.pandas(f"df[df.credit_band == '{band}'] -> {len(df)} rows (band is computed in Pandas, "
-                     "so this filter runs after SQL)")
+                     "so this filter runs after SQL)", prev=1)
     return df
 
 
@@ -407,16 +484,18 @@ def _cell(v, fn=None):
     return str(v)
 
 
-def table(df, full_text=(), **fmt):
+def table(df, full_text=(), center=(), **fmt):
     """A table without its index (the usual case). Columns named in full_text are shortened by
-    their formatter in the plain text only - the web page wraps them, so it shows them in full."""
+    their formatter in the plain text only - the web page wraps them, so it shows them in full.
+    Columns named in center are centred on the web page."""
     if df.empty:
         return "  (no rows)"
     cols = list(df.columns)
     rows = [[_cell(v, None if c in full_text else fmt.get(c)) for c, v in zip(cols, r)]
             for r in df.itertuples(index=False)]
     return Marked(df.to_string(index=False, formatters=fmt or None),
-                  {"type": "table", "columns": [str(c) for c in cols], "rows": rows})
+                  {"type": "table", "columns": [str(c) for c in cols], "rows": rows,
+                   "center": [i for i, c in enumerate(cols) if c in center]})
 
 
 def frame(df):
@@ -552,14 +631,20 @@ def report_applicant(df, ctx):
     out.append(f"  Reserves after closing: {r.reserve_months:.1f} months of payments")
 
     out.append(section("Risk model"))
-    out.append(f"  Chance of losing income in 12 months ....... {r.prob_job_loss:6.1%}")
-    out.append(f"  Chance local prices fall 10%+ in 12 months . {r.prob_price_decline:6.1%}")
-    out.append(f"  Both at once (double trigger, correlated) .. {r.prob_double_trigger:6.1%}")
-    out.append(f"  Probability of default (12 months) ........ {r.prob_default:6.2%}")
-    out.append(f"  If foreclosed after a {r.stress_price_decline_pct:.0f}% price fall, the bank loses "
-               f"{r.lgd_pct:.1f}% of principal ({money(r.foreclosure_loss_usd)})")
-    out.append(f"  Expected loss (PD x LGD x loan) ........... {money(r.expected_loss_usd)}")
-    out.append(f"  RISK GRADE: {r.risk_grade} ({r.risk_level})")
+    risk = pd.DataFrame({
+        "measure": ["Chance of losing income in 12 months",
+                    "Chance local prices fall 10%+ in 12 months",
+                    "Both at once (double trigger, correlated)",
+                    "Probability of default (12 months)",
+                    f"Bank's loss if foreclosed after a {r.stress_price_decline_pct:.0f}% price fall",
+                    "Expected loss (PD x LGD x loan)",
+                    "Risk grade"],
+        "model": [f"{r.prob_job_loss:.1%}", f"{r.prob_price_decline:.1%}", f"{r.prob_double_trigger:.1%}",
+                  f"{r.prob_default:.2%}",
+                  f"{r.lgd_pct:.1f}% of principal ({money(r.foreclosure_loss_usd)})",
+                  money(r.expected_loss_usd), f"{r.risk_grade} ({r.risk_level})"],
+    })
+    out.append(table(risk, center=("model",)))
 
     out.append(section("Business rules"))
     if r.hard_fails:
@@ -586,7 +671,7 @@ def report_applicant(df, ctx):
                         f"{n.est_foreclosure_loss_pct:.0f}%", n.overall_risk],
             "model": [f"{r.prob_job_loss:.0%}", f"{r.prob_price_decline:.0%}", f"{r.lgd_pct:.0f}%", r.risk_level],
         })
-        out.append(table(comp))
+        out.append(table(comp, center=("officer", "model")))
 
     out.append(section(f"Loan officer notes ({len(notes)})"))
     for n in notes.itertuples():
