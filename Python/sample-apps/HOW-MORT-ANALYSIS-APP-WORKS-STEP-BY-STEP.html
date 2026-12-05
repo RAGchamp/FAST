@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How the Mortgage Analysis App Works — Step by Step</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-light:#6ea8fe;
+    --biz-blue-dark:#084298;
+    --biz-yellow:#ffc107;
+    --biz-red:#dc3545;
+    --biz-green:#198754;
+    --biz-purple:#6f42c1;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  /* Sticky top nav */
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; }
+  }
+
+  section[id]{ scroll-margin-top:84px; }
+  html{ scroll-behavior:smooth; }
+
+  .hero{
+    background:linear-gradient(120deg, var(--biz-blue-dark) 0%, var(--biz-blue) 55%, #3d8bfd 100%);
+    color:#fff;
+  }
+  .hero code{ color:#fff; background:rgba(255,255,255,.15); }
+  .accent-blue{ border-left:5px solid var(--biz-blue); }
+  .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); }
+  .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+  .accent-purple{ border-left:5px solid var(--biz-purple); }
+
+  .section-title{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding-bottom:.4rem; border-bottom:3px solid var(--biz-blue);
+    margin-bottom:1.25rem;
+  }
+  .toc-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.8rem; height:1.8rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem;
+    margin-right:.5rem; flex:none;
+  }
+  .toc-list a{ text-decoration:none; color:#212529; }
+  .toc-list a:hover{ color:var(--biz-blue); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; }
+  .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+
+  /* VS Code style dark code windows */
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{
+    background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem;
+    display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif;
+  }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+
+  .badge-tool{ background:#04264d; color:var(--nav-yellow); }
+
+  /* Step-by-step walkthrough boxes */
+  .step-box{
+    background:#e9ecef;
+    border-radius:.5rem;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.12);
+  }
+  .step-box .step-bar{
+    background:var(--nav-blue);
+    color:#5BF527;
+    font-weight:700;
+    padding:.5rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .step-box .step-bar .step-title{
+    font-weight:700;
+  }
+  .step-box .step-body{ padding:1rem 1.25rem; }
+  .step-box .step-body p:last-child{ margin-bottom:0; }
+  .step-box .step-file{
+    font-family:'Fira Code',Consolas,Monaco,monospace;
+    font-size:.8rem;
+    margin-bottom:.7rem;
+  }
+  .step-box .step-file mark{
+    background:var(--biz-yellow);
+    color:#2b2b2b;
+    padding:.15rem .5rem;
+    border-radius:.25rem;
+    font-weight:600;
+  }
+  .step-box .step-file .arrow{ color:#6c757d; margin:0 .3rem; font-family:'Segoe UI',Roboto,sans-serif; }
+
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <a class="brand" href="../../index.html" title="Back to home"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></a>
+  <div class="tagline">MORTGAGE ANALYSIS APP</div>
+</div>
+
+<header class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill bg-warning text-dark mb-3">Sample App · Code Walkthrough · Python · Flask · SQLite · Pandas</span>
+        <h1 class="display-6 fw-bold">How the Mortgage Analysis App Works — Step by Step</h1>
+        <p class="lead mb-0">A walkthrough of the code in <code>mortgage-analysis-app\</code>, in the order it actually runs: <code>app.py</code> starting up, <code>seed_data.py</code> building 100 synthetic applications into SQLite, the page loading, and then everything that happens between clicking <strong>Analyze Data</strong> and the report appearing — SQL extraction in <code>analysis.py</code>, the Pandas risk model, the business rules and the report text. One real applicant, Andre Green, is followed through every step with the actual values the code computes. For the <em>why</em> and the results, see the companion article <a class="text-white" href="../MORTGAGE-ANALYSIS-APP.html" target="_blank" rel="noopener"><u>Building a Mortgage Risk Analysis App with SQL and Pandas</u></a>.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container my-5">
+  <div class="mb-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body py-3">
+        <div class="row g-2 small text-center text-md-start">
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-blue);"></span>Blue — a step in the flow / the code</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-green);"></span>Green — worked example with real values</div>
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-yellow);"></span>Yellow — design note / why it's built this way</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-red);"></span>Red — a pitfall the code guards against</div>
+          <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-purple);"></span>Purple — Pandas technique spotlight</div>
+        </div>
+      </div>
+    </div>
+  </div>
+<section id="toc" class="mb-5"><h2 class="section-title">Table of Contents</h2><div class="card shadow-sm"><div class="card-body"><div class="row toc-list"><div class="col-md-6"><div class="toc-item"><span class="toc-num">0</span><a href="#overview">Overview — Seven Files, Four Flows</a></div><div class="toc-item"><span class="toc-num">1</span><a href="#startup">Step 1 — Starting the App: <code>app.py</code></a></div><div class="toc-item"><span class="toc-num">2</span><a href="#config">Step 2 — Settings: <code>config.py</code></a></div><div class="toc-item"><span class="toc-num">3</span><a href="#db">Step 3 — The Database: <code>db.py</code></a></div><div class="toc-item"><span class="toc-num">4</span><a href="#seed">Step 4 — Building the Data: <code>seed_data.py</code></a></div><div class="toc-item"><span class="toc-num">5</span><a href="#page">Step 5 — Loading the Page</a></div><div class="toc-item"><span class="toc-num">6</span><a href="#browser">Step 6 — Clicking Analyze Data</a></div><div class="toc-item"><span class="toc-num">7</span><a href="#run">Step 7 — <code>run_analysis()</code></a></div></div><div class="col-md-6"><div class="toc-item"><span class="toc-num">8</span><a href="#load">Step 8 — Extracting with SQL</a></div><div class="toc-item"><span class="toc-num">9</span><a href="#income">Step 9 — Rolling Up Income</a></div><div class="toc-item"><span class="toc-num">10</span><a href="#metrics">Step 10 — The Risk Model in Pandas</a></div><div class="toc-item"><span class="toc-num">11</span><a href="#rules">Step 11 — Business Rules</a></div><div class="toc-item"><span class="toc-num">12</span><a href="#reports">Step 12 — Building the Report Text</a></div><div class="toc-item"><span class="toc-num">13</span><a href="#response">Step 13 — Back to the Browser</a></div><div class="toc-item"><span class="toc-num">14</span><a href="#scale">Step 14 — The Scale Test</a></div><div class="toc-item"><span class="toc-num">15</span><a href="#callmap">Call Map — Who Calls What</a></div></div></div></div></div></section><section id="overview" class="mb-5"><h2 class="section-title">0. Overview — Seven Files, Four Flows</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p>The Mortgage Analysis app is seven files. This document follows the code in the order it actually runs: start-up, building the database, loading the page, and then — the main event — what happens between clicking <strong>Analyze Data</strong> and the report appearing in the text box. Every code excerpt below is copied from the real files, with their real line numbers.</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">the four flows through the code</span></div><pre><code class="language-plaintext">A. START-UP            start.bat ─► python app.py
+                          ├─ import config, db, analysis        (module-level code runs)
+                          ├─ db.ensure_database()               (database missing? ─► flow B)
+                          └─ app.run(127.0.0.1:5050)
+
+B. BUILD THE DATABASE  seed_data.build_database()
+                          ├─ db.create_schema()                 11 tables
+                          ├─ insert_reference()                 officers, markets, industries, products
+                          ├─ generate_applicants()              100 x customer, job(s), credit, assets,
+                          │                                     property, application (status &#x27;Open&#x27;)
+                          └─ decide_and_annotate()              analysis.load_dataset() ─► decisions,
+                                                                reject reasons, loan officer notes
+
+C. LOAD THE PAGE       GET /  ─► app.index() ─► analysis.form_options()  ─► render templates/index.html
+
+D. ANALYZE DATA        browser params() ─► fetch POST /api/analyze ─► app.api_analyze()
+                          └─ analysis.run_analysis()
+                               ├─ load_dataset()      SQL ─► income_summary ─► merge
+                               │                      ─► compute_metrics ─► apply_rules
+                               ├─ load_notes()        (Notes Review / Applicant report only)
+                               └─ REPORTS[kind]()     Pandas ─► report text
+                          ◄─ JSON {text, rows, seconds, title} ─► text box</code></pre></div><p class="mb-0">Throughout, one real applicant is followed as a worked example: <strong>Andre Green</strong> (<code>MA-2026-1078</code>), buying a single family in Charlotte, NC with an FHA loan.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:18%">File</th><th style="width:7%">Lines</th><th style="width:45%">What it does</th><th style="width:30%">When its code runs</th></tr></thead><tbody><tr><td><code>app.py</code></td><td>40</td><td>Flask web server: three routes; builds the database on first start</td><td>Always (it is the program you run)</td></tr><tr><td><code>config.py</code></td><td>54</td><td>Paths, port, seed values and every underwriting threshold</td><td>Imported first, by everything</td></tr><tr><td><code>db.py</code></td><td>202</td><td>The SQLite schema (11 tables) and connection helpers</td><td>At start-up, and on every request</td></tr><tr><td><code>seed_data.py</code></td><td>468</td><td>Generates the 100 synthetic applicants and the loan officers' notes</td><td>Only when the database is missing, or when you run it</td></tr><tr><td><code>analysis.py</code></td><td>848</td><td>The engine: SQL extraction, Pandas risk model, rules, six reports</td><td>On every Analyze Data click</td></tr><tr><td><code>templates/index.html</code></td><td>194</td><td>The page: form fields + JavaScript that calls the API</td><td>In the browser</td></tr><tr><td><code>scale_test.py</code></td><td>361</td><td>The 100,000-applicant benchmark (Python loop vs. Pandas vs. DuckDB)</td><td>Only when you run it</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="startup" class="mb-5"><h2 class="section-title">1. Step 1 — Starting the App: <code>app.py</code></h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0"><code>start.bat</code> checks that Python, Flask, Pandas and NumPy are installed, opens the browser after a few seconds, and runs <code>python app.py</code>. Everything after that is Python.</p></div></div><div class="step-box"><div class="step-bar">1.1 <span class="step-title">— app.py — the whole file</span></div><div class="step-body"><div class="step-file"><mark>app.py</mark></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">app.py · lines 1–40</span></div><pre><code class="language-python">&quot;&quot;&quot;Mortgage Analysis web app.
+
+Choose an analysis and filters, click Analyze Data: the server pulls the matching applications out
+of SQLite with SQL, applies the underwriting business rules with Pandas, and returns a plain-text
+report for the text box. The database is built with 100 synthetic applicants on first run
+(python seed_data.py rebuilds it).
+&quot;&quot;&quot;
+from flask import Flask, jsonify, render_template, request
+
+import analysis
+import config
+import db
+
+app = Flask(__name__)
+
+
+@app.route(&quot;/&quot;)
+def index():
+    return render_template(&quot;index.html&quot;, opts=analysis.form_options())
+
+
+@app.route(&quot;/api/analyze&quot;, methods=[&quot;POST&quot;])
+def api_analyze():
+    params = request.get_json(force=True) or {}
+    try:
+        return jsonify(analysis.run_analysis(params))
+    except ValueError as exc:
+        return jsonify({&quot;error&quot;: str(exc)}), 400
+
+
+@app.route(&quot;/api/database&quot;)
+def api_database():
+    with db.session() as conn:
+        return jsonify(db.table_counts(conn))
+
+
+db.ensure_database()
+
+if __name__ == &quot;__main__&quot;:
+    app.run(host=config.HOST, port=config.PORT, debug=False)</code></pre></div><p>Python executes this file top to bottom:</p><ol><li><code>import analysis</code> runs first — and <code>analysis</code> itself imports <code>config</code> and <code>db</code>, so their module-level code (constants, the schema string) runs before anything else.</li><li><code>app = Flask(__name__)</code> creates the web app; the three <code>@app.route</code> decorators register URL → function mappings. Nothing is served yet.</li><li><code>db.ensure_database()</code> runs at import time — if <code>data/mortgage.db</code> does not exist, the whole of flow B (Section 4) happens now.</li><li><code>app.run(...)</code> starts the server and blocks, waiting for requests.</li></ol></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0"><code>app.py</code> deliberately contains no business logic. Its routes only translate HTTP to a Python call and back — <code>api_analyze()</code> turns a <code>ValueError</code> from the engine into an HTTP 400 with the message, so bad input (no applicant chosen, a 99% price decline) gets a readable error instead of a crash.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="config" class="mb-5"><h2 class="section-title">2. Step 2 — Settings: <code>config.py</code></h2><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">Every number a business user might want to change — a threshold, a rate, a model weight — lives here, not inside the logic. <code>analysis.py</code> reads them as <code>config.MIN_RESERVE_MONTHS</code>, <code>config.CREDIT_BANDS</code> and so on, so changing a rule is a one-line edit.</p></div></div><div class="step-box"><div class="step-bar">2.1 <span class="step-title">— Paths and the database switch</span></div><div class="step-body"><div class="step-file"><mark>config.py</mark><span class="arrow">lines 3–10</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">config.py · lines 3–10</span></div><pre><code class="language-python">import os
+from datetime import date
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / &quot;data&quot;
+# Set MORTGAGE_DB to point the app at another database, e.g. the 100K one built by scale_test.py
+DB_PATH = BASE_DIR / os.environ.get(&quot;MORTGAGE_DB&quot;, &quot;data/mortgage.db&quot;)</code></pre></div><p class="mb-0"><code>DB_PATH</code> reads the <code>MORTGAGE_DB</code> environment variable, so the same code can run against the 100K-applicant database from the scale test without edits.</p></div></div><div class="step-box"><div class="step-bar">2.2 <span class="step-title">— Underwriting thresholds and model parameters</span></div><div class="step-body"><div class="step-file"><mark>config.py</mark><span class="arrow">lines 22–54</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">config.py · lines 22–54</span></div><pre><code class="language-python"># ----------------------------------------------------------------------------- underwriting rules
+FORECLOSURE_COST_PCT = 12.0     # legal, holding, repairs and sales commission, as % of sale value
+MIN_RESERVE_MONTHS = 1.0        # hard rule: liquid assets must cover at least 1 month of PITI
+BANKRUPTCY_WAIT_YEARS = 4       # hard rule: bankruptcy must be at least this many years old
+MAX_DELINQUENCIES_24M = 2       # hard rule: more than this many 30+ day lates in 24 months fails
+MAX_APPRAISAL_GAP_PCT = 5.0     # hard rule: appraisal may not come in more than 5% under price
+MIN_VERIFIED_INCOME_SHARE = 0.5 # hard rule: at least half of stated income must be verified
+
+PROPERTY_TAX_RATE_PCT = 1.2     # annual, of purchase price
+INSURANCE_RATE_PCT = 0.35       # annual, of purchase price (doubled in flood zones / FL)
+PMI_RATE_PCT = 0.6              # annual, of loan amount, when LTV &gt; 80%
+
+# Probability of default: base annual rate by credit band, before multipliers
+CREDIT_BANDS = [               # (lower bound, label, base PD)
+    (760, &quot;Excellent (760+)&quot;, 0.004),
+    (720, &quot;Very Good (720-759)&quot;, 0.008),
+    (680, &quot;Good (680-719)&quot;, 0.015),
+    (620, &quot;Fair (620-679)&quot;, 0.035),
+    (0, &quot;Poor (&lt;620)&quot;, 0.080),
+]
+
+# Risk grade from probability of default (upper bounds)
+RISK_GRADES = [(0.015, &quot;A&quot;), (0.03, &quot;B&quot;), (0.06, &quot;C&quot;), (0.12, &quot;D&quot;), (1.01, &quot;E&quot;)]
+GRADE_LABELS = {&quot;A&quot;: &quot;Low&quot;, &quot;B&quot;: &quot;Moderate&quot;, &quot;C&quot;: &quot;Elevated&quot;, &quot;D&quot;: &quot;High&quot;, &quot;E&quot;: &quot;Severe&quot;}
+
+# Job-loss model
+EMPLOYMENT_TYPE_MULT = {&quot;W-2 Salaried&quot;: 1.0, &quot;W-2 Hourly&quot;: 1.3, &quot;Self-Employed&quot;: 1.5,
+                        &quot;Contract/1099&quot;: 1.8, &quot;Retired&quot;: 0.0}
+NATIONAL_UNEMPLOYMENT_PCT = 4.0
+
+# Correlation uplift for the &quot;double trigger&quot; (price falls AND borrower loses job): in a
+# recession both happen together, so the joint chance is higher than independent odds.
+DOUBLE_TRIGGER_CORRELATION = 1.5</code></pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="db" class="mb-5"><h2 class="section-title">3. Step 3 — The Database: <code>db.py</code></h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0"><code>db.py</code> holds the schema as one SQL string (<code>SCHEMA</code>) and four small functions. The two central tables are below; the other nine (customers, employment, credit_profiles, assets, properties, market_conditions, industry_risk, loan_products, loan_officers) follow the same pattern.</p></div></div><div class="step-box"><div class="step-bar">3.1 <span class="step-title">— The applications table — constraints carry business meaning</span></div><div class="step-body"><div class="step-file"><mark>db.py</mark><span class="arrow">lines 126–143</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">db.py · lines 126–143</span></div><pre><code class="language-sql">CREATE TABLE mortgage_applications (
+    application_id      INTEGER PRIMARY KEY,
+    application_number  TEXT    NOT NULL UNIQUE,
+    customer_id         INTEGER NOT NULL REFERENCES customers (customer_id),
+    property_id         INTEGER NOT NULL REFERENCES properties (property_id),
+    officer_id          INTEGER NOT NULL REFERENCES loan_officers (officer_id),
+    product_id          INTEGER NOT NULL REFERENCES loan_products (product_id),
+    occupancy_type      TEXT    NOT NULL CHECK (occupancy_type IN (&#x27;Primary Residence&#x27;, &#x27;Second Home&#x27;, &#x27;Investment&#x27;)),
+    application_date    TEXT    NOT NULL,
+    loan_amount         REAL    NOT NULL,
+    down_payment        REAL    NOT NULL,
+    interest_rate_pct   REAL    NOT NULL,
+    status              TEXT    NOT NULL CHECK (status IN (&#x27;Open&#x27;, &#x27;Closed-Accepted&#x27;, &#x27;Closed-Rejected&#x27;)),
+    decision_date       TEXT,
+    reject_reason       TEXT,
+    CHECK ((status = &#x27;Closed-Rejected&#x27;) = (reject_reason IS NOT NULL)),
+    CHECK ((status = &#x27;Open&#x27;) = (decision_date IS NULL))
+);</code></pre></div><p class="mb-0">The two <code>CHECK</code> lines make SQLite itself refuse a rejected application without a reason, or an open one with a decision date.</p></div></div><div class="step-box"><div class="step-bar">3.2 <span class="step-title">— The loan officers' notes table</span></div><div class="step-body"><div class="step-file"><mark>db.py</mark><span class="arrow">lines 145–160</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">db.py · lines 145–160</span></div><pre><code class="language-sql">CREATE TABLE mortgage_notes (                    -- the loan officer&#x27;s analysis of the applicant
+    note_id                     INTEGER PRIMARY KEY,
+    application_id              INTEGER NOT NULL REFERENCES mortgage_applications (application_id),
+    officer_id                  INTEGER NOT NULL REFERENCES loan_officers (officer_id),
+    note_date                   TEXT    NOT NULL,
+    note_type                   TEXT    NOT NULL CHECK (note_type IN (&#x27;Risk Assessment&#x27;, &#x27;Follow-up&#x27;, &#x27;Decision&#x27;)),
+    credit_worthiness           TEXT,   -- Strong / Adequate / Weak / Poor
+    income_source               TEXT,   -- e.g. &#x27;W-2 Salaried, verified&#x27;
+    income_stability            TEXT,   -- Stable / Moderate / Unstable
+    property_risk               TEXT,   -- Low / Moderate / High / Very High
+    prob_price_decline_pct      REAL,   -- officer&#x27;s estimate: chance of a 10%+ local price fall in 12 months
+    prob_job_loss_pct           REAL,   -- officer&#x27;s estimate: chance the borrower loses their income in 12 months
+    est_foreclosure_loss_pct    REAL,   -- officer&#x27;s estimate: % of principal lost if the bank forecloses
+    overall_risk                TEXT,   -- Low / Moderate / Elevated / High / Severe
+    note_text                   TEXT    NOT NULL
+);</code></pre></div></div></div><div class="step-box"><div class="step-bar">3.3 <span class="step-title">— Connection helpers</span></div><div class="step-body"><div class="step-file"><mark>db.py</mark><span class="arrow">lines 173–202</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">db.py · lines 173–202</span></div><pre><code class="language-python">def connect(path=None):
+    conn = sqlite3.connect(path or config.DB_PATH)
+    conn.execute(&quot;PRAGMA foreign_keys = ON&quot;)
+    return conn
+
+
+@contextmanager
+def session():
+    &quot;&quot;&quot;Open a connection and always close it (sqlite3&#x27;s own `with conn:` only commits).&quot;&quot;&quot;
+    conn = connect()
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def create_schema(conn):
+    conn.executescript(SCHEMA)
+
+
+def ensure_database():
+    &quot;&quot;&quot;Build and seed the database the first time the app runs.&quot;&quot;&quot;
+    if not config.DB_PATH.exists():
+        import seed_data
+        seed_data.build_database()
+
+
+def table_counts(conn):
+    return {t: conn.execute(f&quot;SELECT COUNT(*) FROM {t}&quot;).fetchone()[0] for t in TABLES}</code></pre></div><ul class="mb-0"><li><code>connect()</code> opens SQLite and switches foreign keys on (they are off by default in SQLite).</li><li><code>session()</code> is what the app uses: a context manager that commits and <strong>always closes</strong>.</li><li><code>ensure_database()</code> imports <code>seed_data</code> lazily — only when the database is actually missing.</li></ul></div></div><div class="card shadow-sm accent-red mb-4"><div class="card-body"><h5>Pitfall guarded against</h5><p class="mb-0">Why <code>session()</code> exists: Python's own <code>with sqlite3.connect(...) as conn:</code> only commits — it does <em>not</em> close the connection. Open connections lock the database file on Windows, which broke rebuilding the data while the server was running.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="seed" class="mb-5"><h2 class="section-title">4. Step 4 — Building the Data: <code>seed_data.py</code></h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Runs on first start (via <code>ensure_database()</code>) or when you run <code>python seed_data.py</code>. It creates every row in the database from a fixed random seed, so the same 100 applicants come back on every rebuild.</p></div></div><div class="step-box"><div class="step-bar">4.1 <span class="step-title">— build_database() — the four phases</span></div><div class="step-body"><div class="step-file"><mark>seed_data.py</mark><span class="arrow">lines 438–458</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 438–458</span></div><pre><code class="language-python">def build_database(path=None, n=None):
+    &quot;&quot;&quot;Build a database with n applicants (default: the app&#x27;s 100) at path (default: config.DB_PATH).&quot;&quot;&quot;
+    global R, R_OFFICER
+    R, R_OFFICER = random.Random(config.RANDOM_SEED), random.Random(config.RANDOM_SEED + 1)
+    path = path or config.DB_PATH
+    n = n or config.NUM_APPLICANTS
+    n_open = config.NUM_OPEN if n == config.NUM_APPLICANTS else round(n * config.OPEN_SHARE)
+    path.parent.mkdir(exist_ok=True)
+    if path.exists():
+        path.unlink()
+    conn = db.connect(path)
+    try:
+        db.create_schema(conn)
+        insert_reference(conn)
+        generate_applicants(conn, n)
+        conn.commit()
+        decide_and_annotate(conn, n_open)
+        conn.commit()
+        return db.table_counts(conn)
+    finally:
+        conn.close()</code></pre></div><p class="mb-0">The random generators are reset at the start, so building a 2,000- or 100,000-applicant database for the scale test does not disturb the 100-applicant one. Officer assignment has its own generator (<code>R_OFFICER</code>) for the same reason.</p></div></div><div class="step-box"><div class="step-bar">4.2 <span class="step-title">— insert_reference() — the lookup tables</span></div><div class="step-body"><div class="step-file"><mark>seed_data.py</mark><span class="arrow">lines 149–157</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 149–157</span></div><pre><code class="language-python">def insert_reference(conn):
+    conn.executemany(&quot;INSERT INTO loan_officers (first_name, last_name, branch, nmls_id, years_experience) &quot;
+                     &quot;VALUES (?,?,?,?,?)&quot;, OFFICERS)
+    conn.executemany(&quot;INSERT INTO market_conditions (city, state, median_home_price, price_change_12m_pct, &quot;
+                     &quot;volatility_index, months_of_inventory, local_unemployment_pct, as_of_date) &quot;
+                     &quot;VALUES (?,?,?,?,?,?,?,?)&quot;, [m + (config.AS_OF_DATE.isoformat(),) for m in MARKETS])
+    conn.executemany(&quot;INSERT INTO industry_risk VALUES (?,?,?)&quot;, INDUSTRIES)
+    conn.executemany(&quot;INSERT INTO loan_products (product_name, loan_type, term_years, rate_type, base_rate_pct, &quot;
+                     &quot;min_credit_score, max_ltv_pct, max_dti_pct) VALUES (?,?,?,?,?,?,?,?)&quot;, PRODUCTS)</code></pre></div><p class="mb-0"><code>executemany</code> inserts each Python list (<code>OFFICERS</code>, <code>MARKETS</code>, <code>INDUSTRIES</code>, <code>PRODUCTS</code>, defined at the top of the file) in one call.</p></div></div><div class="step-box"><div class="step-bar">4.3 <span class="step-title">— generate_applicants() — 100 applicants, one at a time</span></div><div class="step-body"><div class="step-file"><mark>seed_data.py</mark><span class="arrow">from line 181</span></div><p>One loop iteration per applicant, in six parts:</p><p class="mt-3 mb-1"><strong>customer</strong> — Draws a unique name, age, family details and first-time-buyer flag, then inserts the customer.</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 185–198</span></div><pre><code class="language-python">        # --- customer
+        while True:
+            first, last = R.choice(FIRST), R.choice(LAST)
+            if (first, last) not in used_names or len(used_names) &gt;= NAME_CAPACITY:
+                used_names.add((first, last))
+                break
+        age = clamp(int(R.gauss(41, 11)), 24, 72)
+        dob = date(config.AS_OF_DATE.year - age, R.randint(1, 12), R.randint(1, 28))
+        marital = R.choices([&quot;Married&quot;, &quot;Single&quot;, &quot;Divorced&quot;, &quot;Widowed&quot;], [55, 32, 11, 2])[0]
+        dependents = R.choices([0, 1, 2, 3, 4], [35, 22, 27, 12, 4])[0] if marital != &quot;Single&quot; else R.choice([0, 0, 0, 1])
+        first_time = 1 if age &lt; 35 and R.random() &lt; 0.7 else int(R.random() &lt; 0.15)
+        conn.execute(&quot;INSERT INTO customers VALUES (?,?,?,?,?,?,?,?,?)&quot;,
+                     (i, first, last, dob.isoformat(), f&quot;{first.lower()}.{last.lower()}{i}@example.com&quot;,
+                      f&quot;555-{R.randint(200, 989):03d}-{R.randint(0, 9999):04d}&quot;, marital, dependents, first_time))</code></pre></div><p class="mt-3 mb-1"><strong>market and property</strong> — Picks one of 14 cities (weighted), prices the home from that city's median, and gives about 6% of homes a low appraisal. Florida homes are often in flood zones.</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 200–221</span></div><pre><code class="language-python">        # --- market and property
+        market_id = R.choices(range(1, len(MARKETS) + 1), MARKET_WEIGHTS)[0]
+        city, state, median, *_ = MARKETS[market_id - 1]
+        ptype = R.choices([&quot;Single Family&quot;, &quot;Condo&quot;, &quot;Townhouse&quot;, &quot;Multi-Family (2-4)&quot;], [62, 18, 13, 7])[0]
+        price = round_to(median * R.lognormvariate(0, 0.28) * (0.8 if ptype == &quot;Condo&quot; else 1.0), 500)
+        appraisal_draw = R.random()
+        if appraisal_draw &lt; 0.06:
+            appraised = round_to(price * R.uniform(0.88, 0.94), 500)       # low appraisal
+        else:
+            appraised = round_to(price * R.uniform(1.0, 1.06), 500)        # most appraise at or above price
+        flood = &quot;X&quot;
+        if state == &quot;FL&quot;:
+            flood = R.choices([&quot;X&quot;, &quot;AE&quot;, &quot;VE&quot;], [55, 38, 7])[0]
+        elif city in (&quot;Brooklyn&quot;, &quot;Boston&quot;, &quot;Newark&quot;):
+            flood = R.choices([&quot;X&quot;, &quot;AE&quot;], [85, 15])[0]
+        hoa = (R.randint(250, 650) if ptype == &quot;Condo&quot; else R.randint(90, 300) if ptype == &quot;Townhouse&quot;
+               else R.choice([0, 0, 0, 45, 75]))
+        conn.execute(&quot;INSERT INTO properties VALUES (?,?,?,?,?,?,?,?,?,?,?)&quot;,
+                     (i, f&quot;{R.randint(10, 9899)} {R.choice(STREETS)} {R.choice(SUFFIX)}&quot;, market_id,
+                      f&quot;{R.randint(10000, 99999)}&quot;, ptype, R.randint(1925, 2025),
+                      int(R.gauss(1900, 550)) if ptype != &quot;Condo&quot; else int(R.gauss(1150, 250)),
+                      price, appraised, flood, hoa))</code></pre></div><p class="mt-3 mb-1"><strong>employment</strong> — A primary job — or retirement for older applicants — and, for about 18%, a side income. Income is tied partly to the job's typical salary and partly to the home price, so debt-to-income comes out realistic.</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 223–251</span></div><pre><code class="language-python">        # --- employment (primary job + optional side income)
+        retired = age &gt;= 62 and R.random() &lt; 0.7
+        if retired:
+            industry, employer, title, salary = &quot;Retired&quot;, &quot;Pension &amp; Social Security&quot;, &quot;Retiree&quot;, 68_000
+            emp_type, years = &quot;Retired&quot;, age - 62 + R.uniform(0, 3)
+        else:
+            industry = R.choices(WORKING_INDUSTRIES, INDUSTRY_WEIGHTS)[0]
+            employer, title, salary = R.choice(JOBS[industry])
+            if employer == &quot;Self&quot;:
+                emp_type = &quot;Self-Employed&quot;
+                employer = f&quot;{last} {R.choice([&#x27;Contracting LLC&#x27;, &#x27;Enterprises&#x27;, &#x27;Holdings LLC&#x27;])}&quot;
+            else:
+                emp_type = R.choices([&quot;W-2 Salaried&quot;, &quot;W-2 Hourly&quot;, &quot;Contract/1099&quot;, &quot;Self-Employed&quot;],
+                                     [70, 12, 10, 8])[0]
+                if emp_type == &quot;Self-Employed&quot;:
+                    employer = f&quot;{last} {title.split()[-1]} Services&quot;
+            years = clamp(R.expovariate(1 / 5.5), 0.2, age - 21)
+        # income loosely tied to the home price (price-to-income 1.7x-3.7x) and the job&#x27;s typical pay
+        income = round_to(0.4 * salary * R.lognormvariate(0, 0.2) + 0.6 * price / R.uniform(1.7, 3.7), 500)
+        verified = 1 if emp_type in (&quot;W-2 Salaried&quot;, &quot;W-2 Hourly&quot;, &quot;Retired&quot;) else int(R.random() &lt; 0.55)
+        conn.execute(&quot;INSERT INTO employment (customer_id, employer, job_title, industry, employment_type, &quot;
+                     &quot;years_in_role, annual_income, income_verified, is_primary) VALUES (?,?,?,?,?,?,?,?,1)&quot;,
+                     (i, employer, title, industry, emp_type, round(years, 1), income, verified))
+        if R.random() &lt; 0.18:
+            g_emp, g_title, g_ind, g_type, g_income = R.choice(SIDE_GIGS)
+            conn.execute(&quot;INSERT INTO employment (customer_id, employer, job_title, industry, employment_type, &quot;
+                         &quot;years_in_role, annual_income, income_verified, is_primary) VALUES (?,?,?,?,?,?,?,?,0)&quot;,
+                         (i, g_emp, g_title, g_ind, g_type, round(R.uniform(0.5, 6), 1),
+                          round_to(g_income * R.uniform(0.6, 1.4), 500), int(R.random() &lt; 0.6)))</code></pre></div><p class="mt-3 mb-1"><strong>credit</strong> — Credit score around 712; late payments and bankruptcies are likelier at lower scores.</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 253–264</span></div><pre><code class="language-python">        # --- credit (pulled a few days after the application)
+        app_date = rand_date(start, end)
+        score = int(clamp(R.gauss(712, 62), 545, 835))
+        delinq = 0 if score &gt; 740 else R.choices([0, 1, 2, 3, 4], [72, 16, 7, 3, 2] if score &gt; 650 else [30, 28, 22, 12, 8])[0]
+        bk = int(score &lt; 660 and R.random() &lt; 0.22)
+        bk_years = round(R.uniform(1.5, 6.8), 1) if bk else None
+        util = clamp(R.gauss(28 if score &gt; 700 else 55, 15), 2, 98)
+        debts = round_to(income / 12 * clamp(R.gauss(0.07, 0.05), 0, 0.25), 25)
+        conn.execute(&quot;INSERT INTO credit_profiles VALUES (?,?,?,?,?,?,?,?,?,?)&quot;,
+                     (i, score, R.choice([&quot;Experian&quot;, &quot;Equifax&quot;, &quot;TransUnion&quot;]),
+                      (app_date + timedelta(days=R.randint(0, 3))).isoformat(), delinq, bk, bk_years,
+                      round(util, 1), R.randint(2, 18), debts))</code></pre></div><p class="mt-3 mb-1"><strong>loan terms</strong> — Down payment, occupancy, then the product (via <code>pick_product</code>) and the interest rate (via <code>rate_for</code>).</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 266–279</span></div><pre><code class="language-python">        # --- loan terms
+        down_pct = R.choices([3, 3.5, 5, 10, 15, 20, 25, 30], [10, 9, 13, 16, 12, 24, 9, 7])[0]
+        occupancy = R.choices([&quot;Primary Residence&quot;, &quot;Second Home&quot;, &quot;Investment&quot;], [84, 6, 10])[0]
+        if occupancy != &quot;Primary Residence&quot;:
+            down_pct = max(down_pct, R.choice([10, 15, 20, 25]))
+        product_id = pick_product(price * (1 - down_pct / 100), score, down_pct)
+        if product_id == 4:                        # FHA needs at least 3.5% down
+            down_pct = max(down_pct, 3.5)
+        elif product_id == 5:                      # most jumbo borrowers put 10%+ down
+            down_pct = max(down_pct, R.choice([5, 10, 15, 20, 25]))
+        down = round_to(price * down_pct / 100, 100)
+        loan = price - down
+        ltv = loan / min(price, appraised) * 100
+        rate = rate_for(product_id, score, ltv, occupancy)</code></pre></div><p class="mt-3 mb-1"><strong>assets and the application row</strong> — Cash reserves and retirement savings, then the application itself — inserted with status <code>'Open'</code> for now; the real status is decided in 4.4.</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 281–294</span></div><pre><code class="language-python">        # --- assets after closing (reserves)
+        liquid_months = R.lognormvariate(1.3, 0.9)                  # median ~3.7 months of income
+        liquid = round_to(income / 12 * liquid_months, 100)
+        retirement = round_to(income * clamp(R.gauss((age - 25) * 0.12, 0.6), 0, 8), 500)
+        gift = round_to(down * R.uniform(0.2, 0.6), 500) if first_time and R.random() &lt; 0.3 else 0
+        conn.execute(&quot;INSERT INTO assets VALUES (?,?,?,?,?)&quot;,
+                     (i, round_to(liquid * 0.35, 100), round_to(liquid * 0.65, 100), retirement, gift))
+
+        R.random()                                 # placeholder draw keeps the main random stream stable
+        conn.execute(&quot;INSERT INTO mortgage_applications (application_id, application_number, customer_id, &quot;
+                     &quot;property_id, officer_id, product_id, occupancy_type, application_date, loan_amount, &quot;
+                     &quot;down_payment, interest_rate_pct, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,&#x27;Open&#x27;)&quot;,
+                     (i, f&quot;MA-{2026}-{1000 + i}&quot;, i, i, R_OFFICER.choice(OFFICER_TERRITORY[state]), product_id, occupancy,
+                      app_date.isoformat(), loan, down, rate))</code></pre></div></div></div><div class="step-box"><div class="step-bar">4.4 <span class="step-title">— decide_and_annotate() — statuses come from the app's own rules engine</span></div><div class="step-body"><div class="step-file"><mark>seed_data.py</mark><span class="arrow">lines 373–435</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 373–435</span></div><pre><code class="language-python">def decide_and_annotate(conn, n_open):
+    import analysis
+    df = analysis.load_dataset(conn)
+    df = df.sort_values(&quot;application_date&quot;)
+    open_ids = set(df[&quot;application_id&quot;].tail(n_open))
+    closed = df[~df[&quot;application_id&quot;].isin(open_ids)]
+    approvable = closed[closed[&quot;system_decision&quot;] == &quot;Approve&quot;]
+    judgement_ids = set(R.sample(list(approvable[&quot;application_id&quot;]), k=len(JUDGEMENT_REJECTIONS)))
+    judgement_reasons = iter(JUDGEMENT_REJECTIONS)
+    # Each officer&#x27;s personal lean: negative = more optimistic than the model, positive = more cautious
+    officer_bias = {oid: b for oid, b in zip(range(1, len(OFFICERS) + 1), [-2.0, 0.5, 1.5, -3.0, 0.0, -1.0])}
+
+    notes = []
+    for r in df.itertuples():
+        app_date = date.fromisoformat(r.application_date)
+        status, decided, reason = &quot;Open&quot;, None, None
+        if r.application_id not in open_ids:
+            decided = app_date + timedelta(days=R.randint(18, 46))
+            if r.application_id in judgement_ids:
+                status, reason = &quot;Closed-Rejected&quot;, next(judgement_reasons)
+            elif r.system_decision == &quot;Reject&quot;:
+                status = &quot;Closed-Rejected&quot;
+                reason = &quot;; &quot;.join(r.hard_fails) if r.hard_fails else analysis.grade_e_reason(r)
+            else:
+                status = &quot;Closed-Accepted&quot;
+        conn.execute(&quot;UPDATE mortgage_applications SET status = ?, decision_date = ?, reject_reason = ? &quot;
+                     &quot;WHERE application_id = ?&quot;,
+                     (status, decided.isoformat() if decided else None, reason, r.application_id))
+
+        a = assessment_note(r, officer_bias[r.officer_id])
+        notes.append((r.application_id, r.officer_id, (app_date + timedelta(days=R.randint(2, 6))).isoformat(),
+                      &quot;Risk Assessment&quot;, a))
+        if status == &quot;Open&quot; or R.random() &lt; 0.35:
+            fu_date = app_date + timedelta(days=R.randint(7, 15))
+            if fu_date &lt;= config.AS_OF_DATE:
+                notes.append((r.application_id, r.officer_id, fu_date.isoformat(), &quot;Follow-up&quot;,
+                              {&quot;note_text&quot;: R.choice(FOLLOW_UPS)}))
+        if decided:
+            if status == &quot;Closed-Accepted&quot;:
+                conds = []
+                if r.ltv_pct &gt; 80:
+                    conds.append(&quot;private mortgage insurance&quot;)
+                if r.flood_zone in (&quot;AE&quot;, &quot;VE&quot;):
+                    conds.append(&quot;flood insurance policy&quot;)
+                if r.verified_income_share &lt; 1:
+                    conds.append(&quot;two years of tax returns for non-W-2 income&quot;)
+                text = (&quot;APPROVED. &quot; + (f&quot;Conditions: {&#x27;, &#x27;.join(conds)}. &quot; if conds else &quot;No special conditions. &quot;)
+                        + f&quot;Risk grade {r.risk_grade}; cleared to close.&quot;)
+            else:
+                text = f&quot;DECLINED. {reason}. Adverse action notice mailed to the applicant.&quot;
+            notes.append((r.application_id, r.officer_id, decided.isoformat(), &quot;Decision&quot;, {&quot;note_text&quot;: text}))
+
+    rows = []
+    for app_id, officer_id, note_date, note_type, fields in notes:
+        rows.append((app_id, officer_id, note_date, note_type, fields.get(&quot;credit_worthiness&quot;),
+                     fields.get(&quot;income_source&quot;), fields.get(&quot;income_stability&quot;), fields.get(&quot;property_risk&quot;),
+                     fields.get(&quot;prob_price_decline_pct&quot;), fields.get(&quot;prob_job_loss_pct&quot;),
+                     fields.get(&quot;est_foreclosure_loss_pct&quot;), fields.get(&quot;overall_risk&quot;), fields[&quot;note_text&quot;]))
+    rows.sort(key=lambda x: (x[2], x[0]))
+    conn.executemany(&quot;INSERT INTO mortgage_notes (application_id, officer_id, note_date, note_type, &quot;
+                     &quot;credit_worthiness, income_source, income_stability, property_risk, prob_price_decline_pct, &quot;
+                     &quot;prob_job_loss_pct, est_foreclosure_loss_pct, overall_risk, note_text) &quot;
+                     &quot;VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;, rows)</code></pre></div></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">The key design choice is the first line of <code>decide_and_annotate()</code>: <code>analysis.load_dataset(conn)</code>. The generator does not invent reject reasons — it runs the exact SQL + Pandas pipeline the app uses (Sections 8–11), so every <code>Closed-Rejected</code> application carries a reason that really matches its data. Only the three <code>JUDGEMENT_REJECTIONS</code> are officer calls the rules can't see.</p></div></div><div class="step-box"><div class="step-bar">4.5 <span class="step-title">— assessment_note() — the loan officer's written analysis</span></div><div class="step-body"><div class="step-file"><mark>seed_data.py</mark><span class="arrow">lines 326–370</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">seed_data.py · lines 326–370</span></div><pre><code class="language-python">def assessment_note(r, officer_bias):
+    &quot;&quot;&quot;The officer&#x27;s narrative. Their own estimates are the model&#x27;s plus personal bias and noise -
+    real officers are never perfectly calibrated.&quot;&quot;&quot;
+    p_job = clamp(round(r.prob_job_loss * 100 + officer_bias + R.gauss(0, 1.5)), 0, 60)
+    p_price = clamp(round(r.prob_price_decline * 100 + officer_bias * 2 + R.gauss(0, 5)), 1, 85)
+    p_loss = clamp(round(r.lgd_pct + officer_bias * 1.5 + R.gauss(0, 4)), 0, 70)
+    overall = r.risk_level
+    if R.random() &lt; 0.22:
+        overall = shift_level(overall, -1 if officer_bias &lt; 0 else 1)
+    credit, stability, prop = credit_word(r), stability_word(r), property_word(r)
+    verified = &quot;verified&quot; if r.verified_income_share &gt;= 0.999 else (
+        &quot;partly verified&quot; if r.verified_income_share &gt;= 0.5 else &quot;NOT verified&quot;)
+    income_source = f&quot;{r.employment_type}, {verified}&quot;
+
+    credit_line = {
+        &quot;Strong&quot;: &quot;Clean, well-seasoned credit file; pays as agreed across all tradelines.&quot;,
+        &quot;Adequate&quot;: &quot;Acceptable credit history with only minor blemishes.&quot;,
+        &quot;Weak&quot;: &quot;Thin margin on credit - recent late payments and/or high balances need watching.&quot;,
+        &quot;Poor&quot;: &quot;Significant credit concerns; history suggests elevated repayment risk.&quot;,
+    }[credit]
+    side = (f&quot; Also reports ${r.secondary_income:,.0f}/yr of secondary income.&quot; if r.secondary_income else &quot;&quot;)
+    text = (
+        f&quot;CREDIT: Score {r.credit_score} ({r.bureau}), {r.delinquencies_24m} delinquencies in 24 months, &quot;
+        f&quot;utilization {r.credit_utilization_pct:.0f}%&quot;
+        + (f&quot;, bankruptcy {r.years_since_bankruptcy:.1f} yrs ago&quot; if r.bankruptcies_7y else &quot;&quot;)
+        + f&quot;. {credit_line} Credit-worthiness: {credit.upper()}.\n&quot;
+        f&quot;INCOME: {r.job_title} at {r.employer} ({r.industry}), {r.employment_type}, {r.years_in_role:.1f} yrs &quot;
+        f&quot;in role, ${r.total_income:,.0f}/yr total, {verified}.{side} Industry layoff rate &quot;
+        f&quot;{r.annual_layoff_rate_pct:.1f}%/yr, local unemployment {r.local_unemployment_pct:.1f}%. &quot;
+        f&quot;I estimate a {p_job}% chance the borrower loses this income in the next 12 months. &quot;
+        f&quot;Stability: {stability.upper()}.\n&quot;
+        f&quot;PROPERTY: {r.property_type} in {r.city}, {r.state}, price ${r.purchase_price:,.0f}, appraised &quot;
+        f&quot;${r.appraised_value:,.0f}, flood zone {r.flood_zone}. Local prices {r.price_change_12m_pct:+.1f}% &quot;
+        f&quot;YoY with volatility {r.volatility_index}/10 - I put the chance of a 10%+ price fall within a year &quot;
+        f&quot;at {p_price}%. Property risk: {prop.upper()}.\n&quot;
+        f&quot;FORECLOSURE EXPOSURE: LTV {r.ltv_pct:.1f}%. If we had to foreclose after a &quot;
+        f&quot;{r.stress_price_decline_pct:.0f}% decline, net of ~{config.FORECLOSURE_COST_PCT:.0f}% foreclosure &quot;
+        f&quot;costs, I estimate we would lose about {p_loss}% of principal.\n&quot;
+        f&quot;AFFORDABILITY: PITI ${r.piti:,.0f}/mo, back-end DTI {r.back_dti_pct:.1f}%, reserves &quot;
+        f&quot;{r.reserve_months:.1f} months.\n&quot;
+        f&quot;OVERALL: {overall.upper()} risk.&quot;
+    )
+    return dict(credit_worthiness=credit, income_source=income_source, income_stability=stability,
+                property_risk=prop, prob_price_decline_pct=p_price, prob_job_loss_pct=p_job,
+                est_foreclosure_loss_pct=p_loss, overall_risk=overall, note_text=text)</code></pre></div><p class="mb-0">The officer's own estimates are the model's numbers plus a personal bias (each officer leans optimistic or cautious) plus noise, so the Notes Review report has real disagreements to find.</p></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Result in data/mortgage.db</h5><div class="mb-0"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:40%">Table</th><th style="width:60%">Rows built</th></tr></thead><tbody><tr><td><code>loan_officers</code></td><td>6</td></tr><tr><td><code>market_conditions</code></td><td>14</td></tr><tr><td><code>industry_risk</code></td><td>13</td></tr><tr><td><code>loan_products</code></td><td>5</td></tr><tr><td><code>customers</code></td><td>100</td></tr><tr><td><code>employment</code></td><td>123</td></tr><tr><td><code>credit_profiles</code></td><td>100</td></tr><tr><td><code>assets</code></td><td>100</td></tr><tr><td><code>properties</code></td><td>100</td></tr><tr><td><code>mortgage_applications</code></td><td>100</td></tr><tr><td><code>mortgage_notes</code></td><td>221</td></tr></tbody></table></div></div></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="page" class="mb-5"><h2 class="section-title">5. Step 5 — Loading the Page</h2><div class="step-box"><div class="step-bar">5.1 <span class="step-title">— GET / → index() → form_options()</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 831–848</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">app.py · lines 17–19 · the route</span></div><pre><code class="language-python">@app.route(&quot;/&quot;)
+def index():
+    return render_template(&quot;index.html&quot;, opts=analysis.form_options())</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 831–848</span></div><pre><code class="language-python">def form_options():
+    &quot;&quot;&quot;Values for the UI&#x27;s dropdowns, straight from the database.&quot;&quot;&quot;
+    with session() as conn:
+        q = lambda sql: [r[0] for r in conn.execute(sql)]
+        return {
+            &quot;officers&quot;: conn.execute(&quot;SELECT officer_id, first_name || &#x27; &#x27; || last_name, branch &quot;
+                                     &quot;FROM loan_officers ORDER BY last_name&quot;).fetchall(),
+            &quot;states&quot;: q(&quot;SELECT DISTINCT state FROM market_conditions ORDER BY state&quot;),
+            &quot;property_types&quot;: q(&quot;SELECT DISTINCT property_type FROM properties ORDER BY property_type&quot;),
+            &quot;loan_types&quot;: q(&quot;SELECT DISTINCT loan_type FROM loan_products ORDER BY loan_type&quot;),
+            &quot;credit_bands&quot;: [b[1] for b in config.CREDIT_BANDS],
+            &quot;statuses&quot;: STATUSES,
+            &quot;applicants&quot;: conn.execute(
+                &quot;SELECT a.application_id, a.application_number, c.last_name || &#x27;, &#x27; || c.first_name, a.status &quot;
+                &quot;FROM mortgage_applications a JOIN customers c ON c.customer_id = a.customer_id &quot;
+                &quot;ORDER BY c.last_name, c.first_name LIMIT 2000&quot;).fetchall(),     # keeps the page light on big DBs
+            &quot;analyses&quot;: ANALYSES,
+        }</code></pre></div><p class="mb-0">Every dropdown on the page is filled from the database, not hard-coded: officers, states, property types and loan types are <code>SELECT DISTINCT</code> queries. The applicant list is capped at 2,000 so the page stays light on the 100K database.</p></div></div><div class="step-box"><div class="step-bar">5.2 <span class="step-title">— The template turns the options into HTML</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 66–71</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 66–71</span></div><pre><code class="language-html">      &lt;label&gt;Loan officer
+        &lt;select id=&quot;officer_id&quot; class=&quot;filter&quot;&gt;
+          &lt;option value=&quot;&quot;&gt;All officers&lt;/option&gt;
+          {% for o in opts.officers %}&lt;option value=&quot;{{ o[0] }}&quot;&gt;{{ o[1] }} ({{ o[2] }})&lt;/option&gt;{% endfor %}
+        &lt;/select&gt;
+      &lt;/label&gt;</code></pre></div><p class="mb-0">Jinja's <code>{% for %}</code> loop runs on the server; the browser receives plain <code>&lt;option&gt;</code> tags.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="browser" class="mb-5"><h2 class="section-title">6. Step 6 — Clicking Analyze Data (the browser side)</h2><div class="step-box"><div class="step-bar">6.1 <span class="step-title">— syncForm() — keep the form consistent</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 149–158</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 149–158</span></div><pre><code class="language-javascript">function syncForm() {
+  const isApplicant = kind.value === &quot;applicant&quot;;
+  appSel.disabled = !isApplicant;
+  document.querySelectorAll(&quot;.filter&quot;).forEach(el =&gt; el.disabled = isApplicant);
+  $(&quot;analysisHint&quot;).textContent = HINTS[kind.value];
+  btn.disabled = isApplicant &amp;&amp; !appSel.value;
+}
+kind.addEventListener(&quot;change&quot;, syncForm);
+appSel.addEventListener(&quot;change&quot;, syncForm);
+syncForm();</code></pre></div><p class="mb-0">Choosing <em>Applicant Risk Report</em> enables the applicant picker and disables the filters (they don't apply to one applicant); the button stays disabled until an applicant is chosen.</p></div></div><div class="step-box"><div class="step-bar">6.2 <span class="step-title">— params() and the Analyze Data click</span></div><div class="step-body"><div class="step-file"><mark>templates/index.html</mark><span class="arrow">lines 160–178</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">templates/index.html · lines 160–178</span></div><pre><code class="language-javascript">function params() {
+  const p = { analysis: kind.value, show_steps: $(&quot;show_steps&quot;).checked };
+  [&quot;application_id&quot;, &quot;status&quot;, &quot;officer_id&quot;, &quot;state&quot;, &quot;property_type&quot;, &quot;loan_type&quot;, &quot;credit_band&quot;,
+   &quot;price_decline_pct&quot;, &quot;job_loss_mult&quot;].forEach(id =&gt; { p[id] = $(id).value; });
+  return p;
+}
+
+btn.addEventListener(&quot;click&quot;, async () =&gt; {
+  btn.disabled = true; setStatus(&quot;Analyzing...&quot;);
+  try {
+    const r = await fetch(&quot;/api/analyze&quot;, { method: &quot;POST&quot;, headers: { &quot;Content-Type&quot;: &quot;application/json&quot; },
+                                            body: JSON.stringify(params()) });
+    const d = await r.json().catch(() =&gt; ({}));
+    if (!r.ok) { setStatus(d.error || &quot;Analysis failed.&quot;, true); return; }
+    out.value = d.text; out.scrollTop = 0;
+    setStatus(`${d.title}: ${d.rows} application${d.rows === 1 ? &quot;&quot; : &quot;s&quot;} analyzed in ${d.seconds}s`);
+  } catch (e) { setStatus(&quot;Lost contact with the server.&quot;, true); }
+  finally { syncForm(); }
+});</code></pre></div><p class="mb-0"><code>params()</code> collects every field into one JSON object; the click handler POSTs it to <code>/api/analyze</code>, then either shows the report and a status line or shows the server's error message in red.</p></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>For example, choosing <em>Rejection Analysis</em>, state <em>FL</em> and ticking <em>Show SQL &amp; Pandas steps</em> sends:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">request body</span></div><pre><code class="language-json">{
+  &quot;analysis&quot;: &quot;rejections&quot;,
+  &quot;show_steps&quot;: true,
+  &quot;application_id&quot;: &quot;&quot;,
+  &quot;status&quot;: &quot;&quot;,
+  &quot;officer_id&quot;: &quot;&quot;,
+  &quot;state&quot;: &quot;FL&quot;,
+  &quot;property_type&quot;: &quot;&quot;,
+  &quot;loan_type&quot;: &quot;&quot;,
+  &quot;credit_band&quot;: &quot;&quot;,
+  &quot;price_decline_pct&quot;: &quot;&quot;,
+  &quot;job_loss_mult&quot;: &quot;1&quot;
+}</code></pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="run" class="mb-5"><h2 class="section-title">7. Step 7 — The Server Side: <code>run_analysis()</code></h2><div class="step-box"><div class="step-bar">7.1 <span class="step-title">— api_analyze() — the route</span></div><div class="step-body"><div class="step-file"><mark>app.py</mark><span class="arrow">lines 22–28</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">app.py · lines 22–28</span></div><pre><code class="language-python">@app.route(&quot;/api/analyze&quot;, methods=[&quot;POST&quot;])
+def api_analyze():
+    params = request.get_json(force=True) or {}
+    try:
+        return jsonify(analysis.run_analysis(params))
+    except ValueError as exc:
+        return jsonify({&quot;error&quot;: str(exc)}), 400</code></pre></div></div></div><div class="step-box"><div class="step-bar">7.2 <span class="step-title">— run_analysis() — the conductor</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 788–828</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 788–828</span></div><pre><code class="language-python">def run_analysis(params):
+    t0 = time.perf_counter()
+    kind = params.get(&quot;analysis&quot;, &quot;portfolio&quot;)
+    if kind not in REPORTS:
+        raise ValueError(f&quot;Unknown analysis: {kind}&quot;)
+    filters = {k: params.get(k) for k in (&quot;status&quot;, &quot;officer_id&quot;, &quot;state&quot;, &quot;property_type&quot;, &quot;loan_type&quot;,
+                                          &quot;credit_band&quot;)}
+    if kind == &quot;applicant&quot;:
+        if not params.get(&quot;application_id&quot;):
+            raise ValueError(&quot;Choose an applicant for the Applicant Risk Report.&quot;)
+        filters = {&quot;application_id&quot;: int(params[&quot;application_id&quot;])}
+
+    decline = params.get(&quot;price_decline_pct&quot;)
+    decline = None if decline in (None, &quot;&quot;) else float(decline)
+    if decline is not None and not 0 &lt;= decline &lt;= 60:
+        raise ValueError(&quot;Home price decline must be between 0 and 60%.&quot;)
+    mult = float(params.get(&quot;job_loss_mult&quot;) or 1.0)
+
+    trace = Trace()
+    with session() as conn:
+        officers = dict(conn.execute(&quot;SELECT officer_id, first_name || &#x27; &#x27; || last_name FROM loan_officers&quot;))
+        ctx = {&quot;filters&quot;: filters, &quot;filters_text&quot;: describe_filters(filters, officers),
+               &quot;price_decline_pct&quot;: decline, &quot;job_loss_mult&quot;: mult}
+        if kind == &quot;stress&quot;:
+            ctx[&quot;baseline&quot;] = load_dataset(conn, filters, messages=False)   # untraced: same data, no scenario
+            df = load_dataset(conn, filters, trace, decline, mult, messages=False)
+        else:
+            df = load_dataset(conn, filters, trace, decline, mult, messages=(kind == &quot;applicant&quot;))
+        if kind in (&quot;notes&quot;, &quot;applicant&quot;):
+            ctx[&quot;notes&quot;] = load_notes(conn, trace, df[&quot;application_id&quot;].tolist())
+        if kind == &quot;applicant&quot; and not df.empty:
+            ctx[&quot;employment&quot;] = trace.sql(
+                conn, EMPLOYMENT_SQL + &quot;WHERE e.customer_id = ?\nORDER BY e.is_primary DESC&quot;,
+                [int(df.iloc[0][&quot;customer_id&quot;])])
+        text = REPORTS[kind](df, ctx)
+
+    elapsed = time.perf_counter() - t0
+    if params.get(&quot;show_steps&quot;):
+        text += &quot;\n\n&quot; + header(&quot;HOW THIS WAS COMPUTED - SQL and Pandas steps&quot;) + &quot;\n&quot; + trace.render()
+    return {&quot;text&quot;: text, &quot;rows&quot;: int(len(df)), &quot;seconds&quot;: round(elapsed, 3),
+            &quot;title&quot;: ANALYSES[kind]}</code></pre></div><p>In order, it:</p><ol><li><strong>Validates</strong> — unknown analysis, missing applicant, or a price decline outside 0–60% raise <code>ValueError</code> (→ HTTP 400).</li><li><strong>Builds the filters</strong> — for the Applicant report they are replaced by just the application id.</li><li><strong>Opens a <code>Trace</code></strong> that will record every SQL and Pandas step.</li><li><strong>Loads the data</strong> with <code>load_dataset()</code> (Section 8). The Stress Test calls it twice — once without the scenario as a baseline, once with it.</li><li><strong>Fetches notes</strong> only for the reports that show them.</li><li><strong>Dispatches</strong> to the report function through the <code>REPORTS</code> dict (Section 12) and returns text, row count and elapsed time.</li></ol></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0"><code>messages=(kind == "applicant")</code> is a performance decision found by profiling the 100K scale test: writing a text message for every failing rule check cost 10.7 s at 100,000 rows, and only the Applicant report shows them. The decisions themselves are always computed.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="load" class="mb-5"><h2 class="section-title">8. Step 8 — Extracting with SQL: <code>load_dataset()</code></h2><div class="step-box"><div class="step-bar">8.1 <span class="step-title">— load_dataset() — the extraction pipeline</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 144–162</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 144–162</span></div><pre><code class="language-python">def load_dataset(conn, filters=None, trace=None, price_decline_pct=None, job_loss_mult=1.0, messages=True):
+    &quot;&quot;&quot;Fetch, merge, compute metrics and apply rules. Returns one row per application.
+    messages=False skips writing the per-row rule messages (decisions are still computed).&quot;&quot;&quot;
+    trace = trace or Trace()
+    where, params = build_where(filters or {})
+    apps = trace.sql(conn, APPLICATIONS_SQL.format(where=where), params)
+    # A column that is NULL in every returned row comes back as object dtype - make it numeric.
+    apps[&quot;years_since_bankruptcy&quot;] = pd.to_numeric(apps[&quot;years_since_bankruptcy&quot;]).astype(float)
+    emp = trace.sql(conn, EMPLOYMENT_SQL)
+    df = apps.merge(income_summary(emp, trace), on=&quot;customer_id&quot;, how=&quot;left&quot;)
+    trace.pandas(&quot;applications.merge(income_summary, on=&#x27;customer_id&#x27;, how=&#x27;left&#x27;)&quot;)
+    df = compute_metrics(df, price_decline_pct, job_loss_mult, trace)
+    df = apply_rules(df, trace, messages)
+    band = (filters or {}).get(&quot;credit_band&quot;)
+    if band and not df.empty:
+        df = df[df[&quot;credit_band&quot;] == band]
+        trace.pandas(f&quot;df[df.credit_band == &#x27;{band}&#x27;] -&gt; {len(df)} rows (band is computed in Pandas, &quot;
+                     &quot;so this filter runs after SQL)&quot;)
+    return df</code></pre></div></div></div><div class="step-box"><div class="step-bar">8.2 <span class="step-title">— build_where() — filters become a parameterized WHERE clause</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 111–120</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 111–120</span></div><pre><code class="language-python">def build_where(filters):
+    clauses, params = [], []
+    for key, column in ((&quot;status&quot;, &quot;a.status&quot;), (&quot;officer_id&quot;, &quot;a.officer_id&quot;),
+                        (&quot;state&quot;, &quot;m.state&quot;), (&quot;property_type&quot;, &quot;p.property_type&quot;),
+                        (&quot;loan_type&quot;, &quot;lp.loan_type&quot;), (&quot;application_id&quot;, &quot;a.application_id&quot;)):
+        value = filters.get(key)
+        if value not in (None, &quot;&quot;):
+            clauses.append(f&quot;{column} = ?&quot;)
+            params.append(value)
+    return (&quot;WHERE &quot; + &quot;\n  AND &quot;.join(clauses)) if clauses else &quot;&quot;, params</code></pre></div><p>Live output for status = Closed-Rejected, state = FL, officer = 4 (the empty loan type is skipped):</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.build_where(...) returns</span></div><pre><code class="language-plaintext">WHERE a.status = ?
+  AND a.officer_id = ?
+  AND m.state = ?
+
+params = [&#x27;Closed-Rejected&#x27;, &#x27;4&#x27;, &#x27;FL&#x27;]</code></pre></div></div></div><div class="card shadow-sm accent-red mb-4"><div class="card-body"><h5>Pitfall guarded against</h5><p class="mb-0">Values are never pasted into the SQL text — they travel separately as <code>params</code> and SQLite binds them to the <code>?</code> placeholders. A value like <code>FL' OR '1'='1</code> is just a state that matches nothing, not an SQL injection.</p></div></div><div class="step-box"><div class="step-bar">8.3 <span class="step-title">— The main query — eight tables joined into one row per application</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 33–60</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 33–60</span></div><pre><code class="language-sql">APPLICATIONS_SQL = &quot;&quot;&quot;
+SELECT a.application_id, a.application_number, a.application_date, a.status,
+       a.decision_date, a.reject_reason, a.occupancy_type,
+       a.loan_amount, a.down_payment, a.interest_rate_pct,
+       c.customer_id, c.first_name || &#x27; &#x27; || c.last_name AS applicant_name,
+       c.date_of_birth, c.marital_status, c.dependents, c.first_time_buyer,
+       cp.credit_score, cp.bureau, cp.delinquencies_24m, cp.bankruptcies_7y,
+       cp.years_since_bankruptcy, cp.credit_utilization_pct, cp.monthly_debt_payments,
+       s.checking_balance + s.savings_balance AS liquid_assets,
+       s.retirement_balance, s.gift_funds,
+       p.street_address, p.property_type, p.year_built, p.purchase_price,
+       p.appraised_value, p.flood_zone, p.hoa_monthly,
+       m.city, m.state, m.price_change_12m_pct, m.volatility_index,
+       m.months_of_inventory, m.local_unemployment_pct,
+       lp.product_name, lp.loan_type, lp.term_years, lp.min_credit_score,
+       lp.max_ltv_pct, lp.max_dti_pct,
+       o.officer_id, o.first_name || &#x27; &#x27; || o.last_name AS officer_name, o.branch
+FROM mortgage_applications a
+JOIN customers         c  ON c.customer_id  = a.customer_id
+JOIN credit_profiles   cp ON cp.customer_id = a.customer_id
+JOIN assets            s  ON s.customer_id  = a.customer_id
+JOIN properties        p  ON p.property_id  = a.property_id
+JOIN market_conditions m  ON m.market_id    = p.market_id
+JOIN loan_products     lp ON lp.product_id  = a.product_id
+JOIN loan_officers     o  ON o.officer_id   = a.officer_id
+{where}
+ORDER BY a.application_date
+&quot;&quot;&quot;</code></pre></div></div></div><div class="step-box"><div class="step-bar">8.4 <span class="step-title">— Trace — how the report can explain itself</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 87–106</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 87–106</span></div><pre><code class="language-python">class Trace:
+    &quot;&quot;&quot;Runs SQL through pandas.read_sql_query and records each SQL and Pandas step, so the
+    report can show exactly how it was produced.&quot;&quot;&quot;
+
+    def __init__(self):
+        self.steps = []
+
+    def sql(self, conn, query, params=()):
+        df = pd.read_sql_query(query, conn, params=list(params))
+        text = f&quot;[SQL] -&gt; {len(df)} rows\n&quot; + dedent(query).strip()
+        if params:
+            text += f&quot;\n  params = {list(params)}&quot;
+        self.steps.append(text)
+        return df
+
+    def pandas(self, text):
+        self.steps.append(f&quot;[PANDAS] {text}&quot;)
+
+    def render(self):
+        return &quot;\n\n&quot;.join(self.steps)</code></pre></div><p class="mb-0">Every query goes through <code>Trace.sql()</code>, which runs <code>pd.read_sql_query</code> and records the query, its parameters and the row count. Pandas functions call <code>trace.pandas(...)</code> to describe what they did.</p></div></div><div class="card shadow-sm accent-red mb-4"><div class="card-body"><h5>Pitfall guarded against</h5><p class="mb-0">The <code>pd.to_numeric(...)</code> line in <code>load_dataset()</code>: when every returned row has a NULL <code>years_since_bankruptcy</code> (for example a single applicant with no bankruptcy), Pandas types the column <code>object</code> and the bankruptcy rule's <code>&lt;</code> comparison fails. Converting right after the query fixes it for every caller.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="income" class="mb-5"><h2 class="section-title">9. Step 9 — Rolling Up Income with Pandas: <code>income_summary()</code></h2><div class="step-box"><div class="step-bar">9.1 <span class="step-title">— income_summary() — many income rows → one row per applicant</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 123–141</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 123–141</span></div><pre><code class="language-python">def income_summary(emp, trace=None):
+    &quot;&quot;&quot;Roll every income source up to one row per customer.&quot;&quot;&quot;
+    emp = emp.assign(verified_income=emp[&quot;annual_income&quot;].where(emp[&quot;income_verified&quot;] == 1, 0.0))
+    totals = emp.groupby(&quot;customer_id&quot;).agg(
+        total_income=(&quot;annual_income&quot;, &quot;sum&quot;),
+        verified_income=(&quot;verified_income&quot;, &quot;sum&quot;),
+        income_sources=(&quot;employment_id&quot;, &quot;count&quot;),
+    )
+    primary = (emp[emp[&quot;is_primary&quot;] == 1]
+               .set_index(&quot;customer_id&quot;)[[&quot;employer&quot;, &quot;job_title&quot;, &quot;industry&quot;, &quot;employment_type&quot;,
+                                          &quot;years_in_role&quot;, &quot;annual_layoff_rate_pct&quot;, &quot;cyclicality&quot;]])
+    secondary = emp[emp[&quot;is_primary&quot;] == 0].groupby(&quot;customer_id&quot;)[&quot;annual_income&quot;].sum()
+    summary = totals.join(primary).join(secondary.rename(&quot;secondary_income&quot;))
+    summary[&quot;secondary_income&quot;] = summary[&quot;secondary_income&quot;].fillna(0.0)
+    if trace:
+        trace.pandas(&quot;employment.groupby(&#x27;customer_id&#x27;).agg(total_income=sum, verified_income=sum, &quot;
+                     &quot;income_sources=count), then .join() the primary job and summed secondary income &quot;
+                     &quot;-&gt; one income row per applicant&quot;)
+    return summary.reset_index()</code></pre></div><ol class="mb-0"><li><code>.where(...)</code> keeps income only where it is verified (0 otherwise).</li><li><code>groupby("customer_id").agg(...)</code> sums total and verified income and counts sources.</li><li>The primary job's details are picked out with a boolean filter and <code>set_index</code>.</li><li>Secondary income is summed separately; <code>.join()</code> lines all three up by customer id.</li><li><code>fillna(0.0)</code> gives applicants without a side income a secondary income of 0.</li></ol></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>Andre Green has 2 income rows in <code>employment</code>:</p><div class="mb-3"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th>Job</th><th>Type</th><th>Income</th><th>Verified</th><th>Primary</th></tr></thead><tbody><tr><td>Quality Engineer at Precision Aerospace</td><td>W-2 Salaried</td><td>$83,000</td><td>yes</td><td>yes</td></tr><tr><td>Rental Property Income at Self-owned rental unit</td><td>Self-Employed</td><td>$31,500</td><td>yes</td><td>no</td></tr></tbody></table></div></div></div><p class="mb-0">After <code>income_summary()</code> they become one row: total $114,500, verified $114,500 (100%), secondary $31,500, primary industry Manufacturing with a 4.0% layoff rate.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="metrics" class="mb-5"><h2 class="section-title">10. Step 10 — The Risk Model in Pandas: <code>compute_metrics()</code></h2><div class="card shadow-sm accent-purple mb-4"><div class="card-body"><h5>Pandas technique: vectorization</h5><p class="mb-0">This is the heart of the app and it contains <strong>no loop over rows</strong>. Each line operates on a whole column at once — NumPy runs the arithmetic in compiled code for all applications in one go. <code>np.select</code> replaces if/elif chains, <code>pd.cut</code> turns numbers into labelled buckets, <code>.map</code> looks values up in a dict, and <code>.clip</code> caps probabilities.</p></div></div><div class="step-box"><div class="step-bar">10.1 <span class="step-title">— compute_metrics() — the whole risk model</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 184–275</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 184–275</span></div><pre><code class="language-python">def compute_metrics(df, price_decline_pct=None, job_loss_mult=1.0, trace=None):
+    &quot;&quot;&quot;Vectorized underwriting maths. price_decline_pct overrides each market&#x27;s own stress
+    severity; job_loss_mult scales everyone&#x27;s job-loss odds (1.0 = today&#x27;s economy).&quot;&quot;&quot;
+    # Shallow copy: we only ADD columns, never change the caller&#x27;s, so copying 100K x 60 cells of
+    # data (0.5s at 100K rows) buys nothing. New columns go to the copy only.
+    d = df.copy(deep=False)
+    if d.empty:
+        return d
+
+    # --- payment and affordability
+    d[&quot;monthly_income&quot;] = d[&quot;total_income&quot;] / 12
+    d[&quot;monthly_pi&quot;] = monthly_payment(d[&quot;loan_amount&quot;], d[&quot;interest_rate_pct&quot;], d[&quot;term_years&quot;])
+    high_ins = d[&quot;flood_zone&quot;].isin([&quot;AE&quot;, &quot;VE&quot;]) | (d[&quot;state&quot;] == &quot;FL&quot;)
+    ins_rate = config.INSURANCE_RATE_PCT * np.where(high_ins, 2.0, 1.0)
+    d[&quot;monthly_tax_ins&quot;] = d[&quot;purchase_price&quot;] * (config.PROPERTY_TAX_RATE_PCT + ins_rate) / 100 / 12
+    d[&quot;collateral_value&quot;] = d[[&quot;purchase_price&quot;, &quot;appraised_value&quot;]].min(axis=1)
+    d[&quot;ltv_pct&quot;] = d[&quot;loan_amount&quot;] / d[&quot;collateral_value&quot;] * 100
+    needs_mi = (d[&quot;ltv_pct&quot;] &gt; 80) | (d[&quot;loan_type&quot;] == &quot;FHA&quot;)       # FHA always charges mortgage insurance
+    d[&quot;monthly_pmi&quot;] = np.where(needs_mi, d[&quot;loan_amount&quot;] * config.PMI_RATE_PCT / 100 / 12, 0.0)
+    d[&quot;piti&quot;] = d[&quot;monthly_pi&quot;] + d[&quot;monthly_tax_ins&quot;] + d[&quot;monthly_pmi&quot;] + d[&quot;hoa_monthly&quot;]
+    d[&quot;front_dti_pct&quot;] = d[&quot;piti&quot;] / d[&quot;monthly_income&quot;] * 100
+    d[&quot;back_dti_pct&quot;] = (d[&quot;piti&quot;] + d[&quot;monthly_debt_payments&quot;]) / d[&quot;monthly_income&quot;] * 100
+    d[&quot;reserve_months&quot;] = d[&quot;liquid_assets&quot;] / d[&quot;piti&quot;]          # cash only; retirement is not counted
+    d[&quot;appraisal_gap_pct&quot;] = ((d[&quot;purchase_price&quot;] - d[&quot;appraised_value&quot;]) / d[&quot;purchase_price&quot;] * 100).clip(lower=0)
+    d[&quot;verified_income_share&quot;] = d[&quot;verified_income&quot;] / d[&quot;total_income&quot;]
+
+    # --- credit band (pd.cut turns a number into a labelled bucket)
+    bands = sorted(config.CREDIT_BANDS)                       # ascending by lower bound
+    d[&quot;credit_band&quot;] = pd.cut(d[&quot;credit_score&quot;], bins=[b[0] for b in bands] + [1000],
+                              labels=[b[1] for b in bands], right=False).astype(str)
+    base_pd = d[&quot;credit_band&quot;].map({label: rate for _, label, rate in config.CREDIT_BANDS})
+
+    # --- chance the borrower loses their income in the next 12 months
+    years = d[&quot;years_in_role&quot;]
+    tenure_mult = np.select([years &lt; 1, years &lt; 3, years &lt; 10], [1.8, 1.3, 1.0], 0.7)
+    type_mult = d[&quot;employment_type&quot;].map(config.EMPLOYMENT_TYPE_MULT).fillna(1.0)
+    local_mult = d[&quot;local_unemployment_pct&quot;] / config.NATIONAL_UNEMPLOYMENT_PCT
+    d[&quot;prob_job_loss&quot;] = (d[&quot;annual_layoff_rate_pct&quot;] / 100 * type_mult * tenure_mult * local_mult
+                          * job_loss_mult).clip(upper=0.60)
+
+    # --- chance local prices fall 10%+ in the next 12 months
+    falling = np.maximum(0, -d[&quot;price_change_12m_pct&quot;])
+    excess_inventory = np.maximum(0, d[&quot;months_of_inventory&quot;] - 4)
+    d[&quot;prob_price_decline&quot;] = (0.04 + 0.025 * d[&quot;volatility_index&quot;] + 0.02 * falling
+                               + 0.01 * excess_inventory).clip(upper=0.80)
+
+    # --- if the bank forecloses: stressed sale price minus foreclosure costs vs. the loan
+    if price_decline_pct is None:
+        severity = (0.05 + 0.02 * d[&quot;volatility_index&quot;] + falling / 100).clip(upper=0.6)
+    else:
+        severity = pd.Series(price_decline_pct / 100, index=d.index)
+    d[&quot;stress_price_decline_pct&quot;] = severity * 100
+    stressed_value = d[&quot;collateral_value&quot;] * (1 - severity)
+    net_recovery = stressed_value * (1 - config.FORECLOSURE_COST_PCT / 100)
+    d[&quot;foreclosure_loss_usd&quot;] = np.maximum(0, d[&quot;loan_amount&quot;] - net_recovery)
+    d[&quot;lgd_pct&quot;] = d[&quot;foreclosure_loss_usd&quot;] / d[&quot;loan_amount&quot;] * 100
+    d[&quot;underwater_after_stress&quot;] = stressed_value &lt; d[&quot;loan_amount&quot;]
+
+    # --- probability of default: base rate by credit band x risk multipliers
+    dti, ltv = d[&quot;back_dti_pct&quot;], d[&quot;ltv_pct&quot;]
+    mult = (np.select([dti &gt; 50, dti &gt; 43, dti &gt; 36], [2.2, 1.6, 1.2], 1.0)
+            * np.select([ltv &gt; 95, ltv &gt; 90, ltv &gt; 80], [1.8, 1.5, 1.2], 1.0)
+            * np.select([d[&quot;reserve_months&quot;] &lt; 2, d[&quot;reserve_months&quot;] &lt; 6], [1.5, 1.15], 1.0)
+            * (1 + 5 * d[&quot;prob_job_loss&quot;])
+            * np.where(d[&quot;underwater_after_stress&quot;], 1.4, 1.0)            # negative equity: can&#x27;t sell out
+            * (1 + 0.25 * d[&quot;delinquencies_24m&quot;])
+            * np.where(d[&quot;bankruptcies_7y&quot;] &gt; 0, 1.5, 1.0)
+            * np.select([d[&quot;verified_income_share&quot;] &lt; 0.5, d[&quot;verified_income_share&quot;] &lt; 0.9], [1.6, 1.25], 1.0)
+            * np.where(d[&quot;occupancy_type&quot;] == &quot;Investment&quot;, 1.3, 1.0))
+    d[&quot;prob_default&quot;] = (base_pd * mult).clip(upper=0.60)
+    d[&quot;prob_double_trigger&quot;] = (d[&quot;prob_job_loss&quot;] * d[&quot;prob_price_decline&quot;]
+                                * config.DOUBLE_TRIGGER_CORRELATION).clip(upper=1.0)
+    d[&quot;expected_loss_usd&quot;] = d[&quot;prob_default&quot;] * d[&quot;lgd_pct&quot;] / 100 * d[&quot;loan_amount&quot;]
+
+    grade_bounds = [0] + [b for b, _ in config.RISK_GRADES]
+    d[&quot;risk_grade&quot;] = pd.cut(d[&quot;prob_default&quot;], bins=grade_bounds,
+                             labels=[g for _, g in config.RISK_GRADES], right=False).astype(str)
+    d[&quot;risk_level&quot;] = d[&quot;risk_grade&quot;].map(config.GRADE_LABELS)
+
+    if trace:
+        scen = (&quot;each market&#x27;s own stress severity&quot; if price_decline_pct is None
+                else f&quot;a {price_decline_pct:.0f}% price fall everywhere&quot;)
+        trace.pandas(
+            &quot;compute_metrics(): vectorized columns, no row loops -\n&quot;
+            &quot;  monthly_pi (amortization), piti, front/back DTI, LTV on min(price, appraisal), reserves (cash / PITI);\n&quot;
+            &quot;  credit_band = pd.cut(credit_score); prob_job_loss = layoff rate x employment type x &quot;
+            f&quot;tenure x local unemployment x {job_loss_mult};\n&quot;
+            &quot;  prob_price_decline from volatility, 12-month trend and inventory;\n&quot;
+            f&quot;  foreclosure loss (LGD) using {scen} and {config.FORECLOSURE_COST_PCT:.0f}% foreclosure costs;\n&quot;
+            &quot;  prob_default = credit-band base rate x DTI/LTV/reserves/job-loss/negative-equity/delinquency multipliers;\n&quot;
+            &quot;  expected_loss = PD x LGD x loan; risk_grade = pd.cut(prob_default) -&gt; A..E&quot;)
+    return d</code></pre></div><p class="mb-0"><code>monthly_payment()</code> (just above it) is the standard amortization formula, also written so it works on whole columns.</p></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>The new columns <code>compute_metrics()</code> adds for Andre Green:</p><div class="mb-0"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0 table-sm"><thead><tr><th style="width:26%">Column</th><th style="width:50%">From</th><th style="width:24%">Value</th></tr></thead><tbody><tr><td>Monthly income</td><td>total_income / 12</td><td>$9,542</td></tr><tr><td>Principal &amp; interest</td><td>$339,700 at 7.250% over 30 yrs</td><td>$2,317</td></tr><tr><td>Tax + insurance</td><td>1.2% + 0.35% of price, per month</td><td>$455</td></tr><tr><td>Mortgage insurance</td><td>LTV &gt; 80% or FHA</td><td>$170</td></tr><tr><td>HOA</td><td>from the property</td><td>$75</td></tr><tr><td><strong>PITI</strong></td><td>sum of the four</td><td><strong>$3,017</strong></td></tr><tr><td>Front-end / back-end DTI</td><td>PITI ÷ income; (PITI + debts) ÷ income</td><td>31.6% / 36.1% (max 50%)</td></tr><tr><td>LTV</td><td>loan ÷ lower of price and appraisal</td><td>96.5% (max 96.5%)</td></tr><tr><td>Reserves</td><td>cash ÷ PITI</td><td>13.3 months</td></tr><tr><td>Credit band</td><td>pd.cut on score 651</td><td>Fair (620-679)</td></tr><tr><td>Chance of job loss</td><td>4.0% layoff × W-2 Salaried × 12.0 yrs tenure × local 3.7% ÷ 4%</td><td>2.6%</td></tr><tr><td>Chance of 10%+ price fall</td><td>volatility 3/10, trend +3.9%, 3.1 months inventory</td><td>11.5%</td></tr><tr><td>Loss if foreclosed (LGD)</td><td>after a 11% price fall and 12% costs</td><td>18.8% ($64,014)</td></tr><tr><td>Probability of default</td><td>band base rate × all multipliers</td><td>11.95%</td></tr><tr><td>Expected loss</td><td>PD × LGD × loan</td><td>$7,653</td></tr><tr><td><strong>Risk grade</strong></td><td>pd.cut on PD</td><td><strong>D (High)</strong></td></tr></tbody></table></div></div></div></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">The first line is <code>df.copy(deep=False)</code>, not <code>df.copy()</code>. The function only <em>adds</em> columns and never changes the caller's, so copying all the data first bought nothing — and cost 0.5 s at 100,000 rows.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="rules" class="mb-5"><h2 class="section-title">11. Step 11 — Business Rules: <code>apply_rules()</code></h2><div class="step-box"><div class="step-bar">11.1 <span class="step-title">— HARD_RULES — each rule is (category, test, message)</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 280–309</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 280–309</span></div><pre><code class="language-python">HARD_RULES = [
+    (&quot;Credit score below program minimum&quot;,
+     lambda d: d[&quot;credit_score&quot;] &lt; d[&quot;min_credit_score&quot;],
+     lambda r: f&quot;Credit score {r.credit_score} is below the {r.min_credit_score} minimum for the {r.product_name}&quot;),
+    (&quot;Debt-to-income too high&quot;,
+     lambda d: d[&quot;back_dti_pct&quot;] &gt; d[&quot;max_dti_pct&quot;],
+     lambda r: f&quot;Back-end DTI {r.back_dti_pct:.1f}% exceeds the {r.max_dti_pct:.0f}% program maximum&quot;),
+    (&quot;Loan-to-value too high&quot;,
+     lambda d: d[&quot;ltv_pct&quot;] &gt; d[&quot;max_ltv_pct&quot;] + 0.05,
+     lambda r: f&quot;LTV {r.ltv_pct:.1f}% exceeds the {r.max_ltv_pct:g}% program maximum&quot;),
+    (&quot;Income could not be verified&quot;,
+     lambda d: d[&quot;verified_income_share&quot;] &lt; config.MIN_VERIFIED_INCOME_SHARE,
+     lambda r: f&quot;Only {r.verified_income_share:.0%} of stated income could be verified ({r.employment_type})&quot;),
+    (&quot;Insufficient cash reserves&quot;,
+     lambda d: d[&quot;reserve_months&quot;] &lt; config.MIN_RESERVE_MONTHS,
+     lambda r: f&quot;Cash reserves cover only {r.reserve_months:.1f} months of payments &quot;
+               f&quot;(minimum {config.MIN_RESERVE_MONTHS:g})&quot;),
+    (&quot;Recent bankruptcy&quot;,
+     lambda d: (d[&quot;bankruptcies_7y&quot;] &gt; 0) &amp; (d[&quot;years_since_bankruptcy&quot;].fillna(99) &lt; config.BANKRUPTCY_WAIT_YEARS),
+     lambda r: f&quot;Bankruptcy discharged {r.years_since_bankruptcy:.1f} years ago &quot;
+               f&quot;({config.BANKRUPTCY_WAIT_YEARS}-year waiting period)&quot;),
+    (&quot;Recent delinquencies&quot;,
+     lambda d: d[&quot;delinquencies_24m&quot;] &gt; config.MAX_DELINQUENCIES_24M,
+     lambda r: f&quot;{r.delinquencies_24m} delinquencies in the last 24 months &quot;
+               f&quot;(maximum {config.MAX_DELINQUENCIES_24M})&quot;),
+    (&quot;Appraisal shortfall&quot;,
+     lambda d: d[&quot;appraisal_gap_pct&quot;] &gt; config.MAX_APPRAISAL_GAP_PCT,
+     lambda r: f&quot;Appraisal of ${r.appraised_value:,.0f} came in {r.appraisal_gap_pct:.1f}% &quot;
+               f&quot;below the ${r.purchase_price:,.0f} purchase price&quot;),
+]</code></pre></div><p class="mb-0">The <strong>test</strong> takes the whole DataFrame and returns a True/False Series (vectorized). The <strong>message</strong> takes one row and writes the human reason. <code>WARNING_RULES</code> follows the same shape without a category.</p></div></div><div class="step-box"><div class="step-bar">11.2 <span class="step-title">— apply_rules() — decide for everyone, explain only when asked</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 334–367</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 334–367</span></div><pre><code class="language-python">def apply_rules(df, trace=None, messages=True):
+    &quot;&quot;&quot;Hard rules decide; warnings inform. The pass/fail masks are vectorized. Writing the
+    human-readable messages is a Python loop over failing rows, so it is optional: at 100K rows
+    it costs ~10s, and only the Applicant report shows them.&quot;&quot;&quot;
+    d = df.copy(deep=False)
+    if d.empty:
+        for col in (&quot;hard_fails&quot;, &quot;fail_categories&quot;, &quot;warnings&quot;):
+            d[col] = pd.Series(dtype=object)
+        d[&quot;system_decision&quot;] = pd.Series(dtype=object)
+        return d
+    masks = [(category, mask_fn(d), msg_fn) for category, mask_fn, msg_fn in HARD_RULES]
+    has_fail = np.logical_or.reduce([m.to_numpy() for _, m, _ in masks])
+    d[&quot;system_decision&quot;] = np.where(has_fail | (d[&quot;risk_grade&quot;] == &quot;E&quot;).to_numpy(), &quot;Reject&quot;, &quot;Approve&quot;)
+    if messages:
+        fails = {i: [] for i in d.index}
+        cats = {i: [] for i in d.index}
+        warns = {i: [] for i in d.index}
+        # Only the failing rows are visited (itertuples is far faster than d.loc[idx]).
+        for category, mask, msg_fn in masks:
+            for r in d[mask].itertuples():
+                fails[r.Index].append(msg_fn(r))
+                cats[r.Index].append(category)
+        for mask_fn, msg_fn in WARNING_RULES:
+            for r in d[mask_fn(d)].itertuples():
+                warns[r.Index].append(msg_fn(r))
+        d[&quot;hard_fails&quot;] = pd.Series(fails)
+        d[&quot;fail_categories&quot;] = pd.Series(cats)
+        d[&quot;warnings&quot;] = pd.Series(warns)
+    if trace:
+        trace.pandas(f&quot;apply_rules(): {len(HARD_RULES)} hard rules and {len(WARNING_RULES)} warnings, &quot;
+                     &quot;each a boolean mask over the whole DataFrame; system_decision = Reject if any hard &quot;
+                     &quot;rule fails or risk grade is E&quot;
+                     + (&quot;; messages written for failing rows&quot; if messages else &quot;; messages skipped (not shown)&quot;))
+    return d</code></pre></div><ol class="mb-0"><li>Every hard-rule test runs over all rows; <code>np.logical_or.reduce</code> combines them into one "failed anything" array.</li><li><code>system_decision</code> is <em>Reject</em> if any rule failed or the risk grade is E.</li><li>Only if <code>messages=True</code>: visit the failing rows (<code>itertuples</code>, much faster than <code>.loc</code> per row) and write each reason.</li></ol></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>Andre Green's result:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">apply_rules() output for MA-2026-1078</span></div><pre><code class="language-plaintext">hard_fails      = [
+  &quot;(none \u2014 every hard rule passes)&quot;
+]
+warnings        = [
+  &quot;LTV 96.5% - mortgage insurance required ($170/mo)&quot;
+]
+risk_grade      = &#x27;D&#x27;
+system_decision = &#x27;Approve&#x27;</code></pre></div><p class="mb-0">Every hard rule passes and the grade is D — a default probability of 11.95% sits just under the 12% line for grade E — so the system would approve, with warnings the loan officer must weigh. A DTI above 43% (multiplier 1.2 → 1.6) or one more late payment (×1.25) would push it past 12% into grade E — an automatic reject.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="reports" class="mb-5"><h2 class="section-title">12. Step 12 — Building the Report Text</h2><div class="step-box"><div class="step-bar">12.1 <span class="step-title">— Dispatch and formatting helpers</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 377–393</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 782–783</span></div><pre><code class="language-python">REPORTS = {&quot;portfolio&quot;: report_portfolio, &quot;applicant&quot;: report_applicant, &quot;rejections&quot;: report_rejections,
+           &quot;stress&quot;: report_stress, &quot;notes&quot;: report_notes, &quot;officers&quot;: report_officers}</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 377–393</span></div><pre><code class="language-python">def money(x):
+    return f&quot;${x:,.0f}&quot;
+
+
+def header(title, subtitle=&quot;&quot;):
+    line = &quot;=&quot; * 92
+    return f&quot;{line}\n{title}\n{subtitle + chr(10) if subtitle else &#x27;&#x27;}{line}&quot;
+
+
+def section(title):
+    return f&quot;\n{title}\n{&#x27;-&#x27; * len(title)}&quot;
+
+
+def table(df, **fmt):
+    if df.empty:
+        return &quot;  (no rows)&quot;
+    return df.to_string(index=False, formatters=fmt or None)</code></pre></div><p class="mb-0">Every report builds a list of text lines and joins them. <code>table()</code> wraps <code>DataFrame.to_string()</code> with per-column formatters, which is how every table in the text box is drawn.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:24%">Analysis</th><th style="width:26%">Function</th><th style="width:50%">Main Pandas operations</th></tr></thead><tbody><tr><td>Portfolio Overview</td><td><code>report_portfolio()</code><br><small>lines 410–467</small></td><td>groupby().agg, reindex, pd.crosstab(margins=True), nlargest</td></tr><tr><td>Applicant Risk Report</td><td><code>report_applicant()</code><br><small>lines 470–559</small></td><td>single-row access, notes filter, comparison DataFrame</td></tr><tr><td>Rejection Analysis</td><td><code>report_rejections()</code><br><small>lines 576–621</small></td><td>str.split().explode(), value_counts, groupby().mean().T, pd.Categorical, crosstab</td></tr><tr><td>Stress Test (price fall + job loss)</td><td><code>report_stress()</code><br><small>lines 624–683</small></td><td>two load_dataset() runs, pd.cut buckets, groupby(observed=False), nlargest</td></tr><tr><td>Loan Officer Notes Review</td><td><code>report_notes()</code><br><small>lines 686–737</small></td><td>drop_duplicates, merge, map, crosstab of Categoricals, groupby().agg with lambda</td></tr><tr><td>Loan Officer Performance</td><td><code>report_officers()</code><br><small>lines 740–779</small></td><td>datetime subtraction, groupby().agg, pivot_table</td></tr></tbody></table></div></div></div><div class="step-box"><div class="step-bar">12.2 <span class="step-title">— One report in full: report_rejections()</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 576–621</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 562–573</span></div><pre><code class="language-python">def categorize_reason(reason):
+    &quot;&quot;&quot;Map a stored reject reason back to the rule category it came from.&quot;&quot;&quot;
+    text = reason.lower()
+    keys = [(&quot;credit score&quot;, &quot;Credit score below minimum&quot;), (&quot;dti&quot;, &quot;Debt-to-income too high&quot;),
+            (&quot;ltv&quot;, &quot;Loan-to-value too high&quot;), (&quot;verified&quot;, &quot;Income could not be verified&quot;),
+            (&quot;reserves&quot;, &quot;Insufficient cash reserves&quot;), (&quot;bankruptcy&quot;, &quot;Recent bankruptcy&quot;),
+            (&quot;delinquencies&quot;, &quot;Recent delinquencies&quot;), (&quot;appraisal&quot;, &quot;Appraisal shortfall&quot;),
+            (&quot;risk grade e&quot;, &quot;Overall risk grade E&quot;)]
+    for key, label in keys:
+        if key in text:
+            return label
+    return &quot;Other (officer judgement)&quot;</code></pre></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 576–621</span></div><pre><code class="language-python">def report_rejections(df, ctx):
+    closed = df[df[&quot;status&quot;] != &quot;Open&quot;]
+    rej = closed[closed[&quot;status&quot;] == &quot;Closed-Rejected&quot;]
+    out = [header(&quot;REJECTION ANALYSIS&quot;, f&quot;Filters: {ctx[&#x27;filters_text&#x27;]}  |  {len(closed)} closed applications, &quot;
+                                        f&quot;{len(rej)} rejected&quot;)]
+    if closed.empty:
+        return &quot;\n&quot;.join(out + [&quot;No closed applications match these filters.&quot;])
+    out.append(f&quot;\nRejection rate: {len(rej) / len(closed):.0%} of closed applications.&quot;)
+
+    out.append(section(&quot;1. Rejection reasons (one application can have several)&quot;))
+    reasons = (rej[&quot;reject_reason&quot;].str.split(&quot;; &quot;).explode().map(categorize_reason)
+               .value_counts().rename_axis(&quot;reason&quot;).reset_index(name=&quot;applications&quot;))
+    out.append(table(reasons))
+
+    out.append(section(&quot;2. Accepted vs. rejected - average profile&quot;))
+    cols = {&quot;credit_score&quot;: &quot;Credit score&quot;, &quot;back_dti_pct&quot;: &quot;Back-end DTI %&quot;, &quot;ltv_pct&quot;: &quot;LTV %&quot;,
+            &quot;reserve_months&quot;: &quot;Reserves (months)&quot;, &quot;total_income&quot;: &quot;Income&quot;, &quot;prob_job_loss&quot;: &quot;P(job loss)&quot;,
+            &quot;prob_price_decline&quot;: &quot;P(price fall)&quot;, &quot;prob_default&quot;: &quot;P(default)&quot;, &quot;lgd_pct&quot;: &quot;Loss if foreclosed %&quot;}
+    prof = closed.groupby(&quot;status&quot;)[list(cols)].mean().T.rename(index=cols)
+    fmt = {&quot;Credit score&quot;: &quot;{:.0f}&quot;, &quot;Income&quot;: &quot;${:,.0f}&quot;, &quot;P(job loss)&quot;: &quot;{:.1%}&quot;,
+           &quot;P(price fall)&quot;: &quot;{:.1%}&quot;, &quot;P(default)&quot;: &quot;{:.2%}&quot;}
+    prof = prof.apply(lambda row: row.map(lambda v: fmt.get(row.name, &quot;{:.1f}&quot;).format(v)), axis=1)
+    out.append(prof.to_string())
+
+    out.append(section(&quot;3. Approval rate by credit band&quot;))
+    cb = (closed.assign(accepted=closed[&quot;status&quot;] == &quot;Closed-Accepted&quot;)
+          .groupby(&quot;credit_band&quot;).agg(closed=(&quot;application_id&quot;, &quot;count&quot;), accepted=(&quot;accepted&quot;, &quot;sum&quot;))
+          .reset_index())
+    cb[&quot;approval_rate&quot;] = cb[&quot;accepted&quot;] / cb[&quot;closed&quot;]
+    cb[&quot;credit_band&quot;] = pd.Categorical(cb[&quot;credit_band&quot;], [b[1] for b in config.CREDIT_BANDS], ordered=True)
+    out.append(table(cb.sort_values(&quot;credit_band&quot;), approval_rate=lambda v: f&quot;{v:.0%}&quot;))
+
+    out.append(section(&quot;4. Did the rules engine agree with the actual decision?&quot;))
+    agree = pd.crosstab(closed[&quot;status&quot;], closed[&quot;system_decision&quot;], margins=True, margins_name=&quot;Total&quot;)
+    out.append(agree.to_string())
+    overrides = closed[(closed[&quot;status&quot;] == &quot;Closed-Rejected&quot;) &amp; (closed[&quot;system_decision&quot;] == &quot;Approve&quot;)]
+    if not overrides.empty:
+        out.append(&quot;\n  Rejected by the officer although every rule passed (judgement calls):&quot;)
+        for r in overrides.itertuples():
+            out.append(f&quot;    {r.application_number} {r.applicant_name}: {r.reject_reason}&quot;)
+
+    out.append(section(&quot;5. Rejected applications&quot;))
+    lst = rej[[&quot;application_number&quot;, &quot;applicant_name&quot;, &quot;credit_score&quot;, &quot;back_dti_pct&quot;, &quot;ltv_pct&quot;, &quot;reject_reason&quot;]]
+    out.append(table(lst, back_dti_pct=lambda v: f&quot;{v:.1f}%&quot;, ltv_pct=lambda v: f&quot;{v:.1f}%&quot;,
+                     reject_reason=lambda s: (s[:70] + &quot;...&quot;) if len(s) &gt; 73 else s))
+    return &quot;\n&quot;.join(out)</code></pre></div><p class="mb-0">Reject reasons are stored as text joined with <code>"; "</code>. <code>str.split("; ").explode()</code> turns one row with three reasons into three rows, and <code>categorize_reason()</code> maps each back to its rule category before <code>value_counts()</code> counts them.</p></div></div><div class="step-box"><div class="step-bar">12.3 <span class="step-title">— load_notes() — only for the reports that show notes</span></div><div class="step-body"><div class="step-file"><mark>analysis.py</mark><span class="arrow">lines 165–173</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">analysis.py · lines 165–173</span></div><pre><code class="language-python">def load_notes(conn, trace, application_ids=None):
+    where, params = &quot;&quot;, []
+    if application_ids is not None:
+        ids = [int(i) for i in application_ids]
+        if not ids:
+            ids = [-1]
+        where = f&quot;WHERE n.application_id IN ({&#x27;,&#x27;.join(&#x27;?&#x27; * len(ids))})&quot;
+        params = ids
+    return trace.sql(conn, NOTES_SQL.format(where=where), params)</code></pre></div></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Worked example</h5><p>The risk-model block of the Applicant report for Andre Green:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">report_applicant() output (excerpt)</span></div><pre><code class="language-plaintext">Risk model
+----------
+  Chance of losing income in 12 months .......   2.6%
+  Chance local prices fall 10%+ in 12 months .  11.5%
+  Both at once (double trigger, correlated) ..   0.4%
+  Probability of default (12 months) ........ 11.95%
+  If foreclosed after a 11% price fall, the bank loses 18.8% of principal ($64,014)
+  Expected loss (PD x LGD x loan) ........... $7,653
+  RISK GRADE: D (High)
+
+Business rules
+--------------
+  PASS  All hard underwriting rules passed
+  WARN  LTV 96.5% - mortgage insurance required ($170/mo)
+
+  System recommendation: APPROVE
+  Actual decision: pending (Open)</code></pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="response" class="mb-5"><h2 class="section-title">13. Step 13 — Back to the Browser</h2><div class="step-box"><div class="step-bar">13.1 <span class="step-title">— The response</span></div><div class="step-body"><div class="step-file"><mark>app.py</mark><span class="arrow">jsonify(...)</span></div><p>Flask's <code>jsonify</code> turns the dict from <code>run_analysis()</code> into JSON:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">response (text shortened)</span></div><pre><code class="language-json">{
+  &quot;text&quot;: &quot;============================================================================================\nREJECTION ANALYSIS\nFilters: State = FL  |  14 closed applications, ...&quot;,
+  &quot;rows&quot;: 22,
+  &quot;seconds&quot;: 0.126,
+  &quot;title&quot;: &quot;Rejection Analysis&quot;
+}</code></pre></div><p class="mb-0">The click handler (Section 6.2) puts <code>text</code> in the text box, scrolls to the top, and writes the status line from <code>title</code>, <code>rows</code> and <code>seconds</code>. <strong>Copy</strong> and <strong>Download .txt</strong> work on the text box only — no further server call.</p></div></div><div class="step-box"><div class="step-bar">13.2 <span class="step-title">— What “Show SQL &amp; Pandas steps” adds</span></div><div class="step-body"><div class="step-file"><mark>analysis.Trace.render()</mark></div><p>The same request's trace, appended to the end of the report (the first query's 40 middle columns abbreviated here):</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">report text — trace section</span></div><pre><code class="language-plaintext">HOW THIS WAS COMPUTED - SQL and Pandas steps
+============================================================================================
+[SQL] -&gt; 22 rows
+SELECT a.application_id, a.application_number, a.application_date, a.status,
+       ... 40 more columns ...
+FROM mortgage_applications a
+JOIN customers         c  ON c.customer_id  = a.customer_id
+JOIN credit_profiles   cp ON cp.customer_id = a.customer_id
+JOIN assets            s  ON s.customer_id  = a.customer_id
+JOIN properties        p  ON p.property_id  = a.property_id
+JOIN market_conditions m  ON m.market_id    = p.market_id
+JOIN loan_products     lp ON lp.product_id  = a.product_id
+JOIN loan_officers     o  ON o.officer_id   = a.officer_id
+WHERE m.state = ?
+ORDER BY a.application_date
+  params = [&#x27;FL&#x27;]
+
+[SQL] -&gt; 123 rows
+SELECT e.employment_id, e.customer_id, e.employer, e.job_title, e.industry,
+       e.employment_type, e.years_in_role, e.annual_income, e.income_verified,
+       e.is_primary, ir.annual_layoff_rate_pct, ir.cyclicality
+FROM employment e
+JOIN industry_risk ir ON ir.industry = e.industry
+
+[PANDAS] employment.groupby(&#x27;customer_id&#x27;).agg(total_income=sum, verified_income=sum, income_sources=count), then .join() the primary job and summed secondary income -&gt; one income row per applicant
+
+[PANDAS] applications.merge(income_summary, on=&#x27;customer_id&#x27;, how=&#x27;left&#x27;)
+
+[PANDAS] compute_metrics(): vectorized columns, no row loops -
+  monthly_pi (amortization), piti, front/back DTI, LTV on min(price, appraisal), reserves (cash / PITI);
+  credit_band = pd.cut(credit_score); prob_job_loss = layoff rate x employment type x tenure x local unemployment x 1.0;
+  prob_price_decline from volatility, 12-month trend and inventory;
+  foreclosure loss (LGD) using each market&#x27;s own stress severity and 12% foreclosure costs;
+  prob_default = credit-band base rate x DTI/LTV/reserves/job-loss/negative-equity/delinquency multipliers;
+  expected_loss = PD x LGD x loan; risk_grade = pd.cut(prob_default) -&gt; A..E
+
+[PANDAS] apply_rules(): 8 hard rules and 9 warnings, each a boolean mask over the whole DataFrame; system_decision = Reject if any hard rule fails or risk grade is E; messages skipped (not shown)</code></pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="scale" class="mb-5"><h2 class="section-title">14. Step 14 — The Scale Test: <code>scale_test.py</code></h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0"><code>python scale_test.py</code> is separate from the web app. It builds a 100,000-applicant database with <code>seed_data.build_database(path, n)</code>, then scores it three ways and insists they agree before timing anything.</p></div></div><div class="step-box"><div class="step-bar">14.1 <span class="step-title">— main() — the benchmark flow</span></div><div class="step-body"><div class="step-file"><mark>scale_test.py</mark><span class="arrow">lines 272–357</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scale_test.py · lines 272–357</span></div><pre><code class="language-python">def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument(&quot;--rows&quot;, type=int, default=100_000)
+    ap.add_argument(&quot;--rebuild&quot;, action=&quot;store_true&quot;)
+    ap.add_argument(&quot;--repeat&quot;, type=int, default=3, help=&quot;timing runs per engine (best is kept)&quot;)
+    args = ap.parse_args()
+
+    db_path = config.DATA_DIR / f&quot;mortgage_{args.rows // 1000}k.db&quot;
+    lines = []
+
+    def say(text=&quot;&quot;):
+        print(text, flush=True)
+        lines.append(text)
+
+    say(f&quot;Scale test - {args.rows:,} synthetic mortgage applications&quot;)
+    say(f&quot;Python {platform.python_version()}, pandas {pd.__version__}, numpy {np.__version__}, &quot;
+        f&quot;duckdb {duckdb.__version__}, {os.cpu_count()} CPU cores, {platform.system()} {platform.release()}&quot;)
+
+    if args.rebuild or not db_path.exists():
+        say(f&quot;\nGenerating {db_path.name} ...&quot;)
+        t0 = time.perf_counter()
+        counts = seed_data.build_database(db_path, args.rows)
+        say(f&quot;  built in {time.perf_counter() - t0:.0f}s: &quot; +
+            &quot;, &quot;.join(f&quot;{k} {v:,}&quot; for k, v in counts.items()))
+    say(f&quot;  database file: {db_path.stat().st_size / 1024 ** 2:.0f} MB&quot;)
+
+    # --- 1. Extract with SQL (shared by every engine)
+    conn = sqlite3.connect(db_path)
+    t_extract, apps = best_of(lambda: pd.read_sql_query(analysis.APPLICATIONS_SQL.format(where=&quot;&quot;), conn),
+                              args.repeat)
+    apps[&quot;years_since_bankruptcy&quot;] = pd.to_numeric(apps[&quot;years_since_bankruptcy&quot;]).astype(float)
+    emp = pd.read_sql_query(analysis.EMPLOYMENT_SQL, conn)
+    conn.close()
+    say(f&quot;\n1. EXTRACT  8-table SQL join -&gt; Pandas (pd.read_sql_query): {t_extract:.2f}s, &quot;
+        f&quot;{len(apps):,} rows x {apps.shape[1]} columns, {mb(apps):.0f} MB in memory&quot;)
+
+    con = duckdb.connect()                          # in-memory DuckDB; it reads the DataFrames in place
+    con.register(&quot;apps&quot;, apps)
+    con.register(&quot;emp&quot;, emp)
+
+    scenarios = [(&quot;Baseline (market-based price fall, today&#x27;s job market)&quot;, None, 1.0),
+                 (&quot;Recession (30% price fall, job-loss odds x2.5)&quot;, 30, 2.5)]
+    timing_rows = []
+    for title, decline, mult in scenarios:
+        say(f&quot;\n2. SCORE  {title}&quot;)
+        t_loop, r_loop = best_of(lambda: python_loop(apps, emp, decline, mult), 1)
+        t_pd, r_pd = best_of(lambda: pandas_engine(apps, emp, decline, mult), args.repeat)
+        t_duck, r_duck = best_of(lambda: duckdb_engine(con, decline, mult), args.repeat)
+        ref, edge = check_same({&quot;Pandas&quot;: r_pd, &quot;Python loop&quot;: r_loop, &quot;DuckDB&quot;: r_duck})
+        say(f&quot;   all three engines agree row by row: grades A-E {ref[&#x27;grades&#x27;]}, {ref[&#x27;hard_fail&#x27;]:,} &quot;
+            f&quot;hard-rule failures, total expected loss ${ref[&#x27;expected_loss&#x27;]:,.0f}&quot;)
+        for name, app_id, pd_, g_ref, g_other in edge:
+            say(f&quot;   note: application {app_id} has PD {pd_:.17f}, exactly on a grade boundary - &quot;
+                f&quot;Pandas says {g_ref}, {name} says {g_other} (floating-point rounding order)&quot;)
+        for name, t in ((&quot;Python loop (itertuples)&quot;, t_loop), (&quot;Pandas (vectorized)&quot;, t_pd),
+                        (&quot;DuckDB (SQL over the DataFrame)&quot;, t_duck)):
+            say(f&quot;   {name:&lt;33}{t:8.3f}s   {t_loop / t:7.1f}x vs. loop   {args.rows / t:12,.0f} rows/s&quot;)
+        timing_rows.append((title.split(&quot; (&quot;)[0], t_loop, t_pd, t_duck))
+
+        if decline is None:
+            # --- 3. Aggregate the scored book
+            con.register(&quot;scored&quot;, r_duck)
+            t_pagg, (pm, pg) = best_of(lambda: pandas_aggregate(r_pd), args.repeat)
+            t_dagg, (dm, dg) = best_of(lambda: duckdb_aggregate(con), args.repeat)
+            assert np.allclose(pm[&quot;expected_loss&quot;].to_numpy(), dm[&quot;expected_loss&quot;].to_numpy())
+            assert int(pg.to_numpy().sum()) == int(dg[&quot;n&quot;].sum())
+
+    say(f&quot;\n3. AGGREGATE  expected loss by market + risk grade x status&quot;)
+    say(f&quot;   Pandas groupby + crosstab   {t_pagg:.3f}s&quot;)
+    say(f&quot;   DuckDB GROUP BY             {t_dagg:.3f}s   (results match)&quot;)
+
+    # --- 4. The full app request on this database (SQL + Pandas + rule messages + report text)
+    os.environ[&quot;MORTGAGE_DB&quot;] = str(db_path.relative_to(config.BASE_DIR))
+    config.DB_PATH = db_path
+    t_app, res = best_of(lambda: analysis.run_analysis({&quot;analysis&quot;: &quot;portfolio&quot;}), 1)
+    say(f&quot;\n4. APP  &#x27;Portfolio Overview&#x27; request end-to-end on {res[&#x27;rows&#x27;]:,} applications: {t_app:.2f}s &quot;
+        f&quot;(SQL extract + Pandas model + rules + report)&quot;)
+
+    say(&quot;\nSummary (seconds; lower is better)&quot;)
+    say(f&quot;   {&#x27;scenario&#x27;:&lt;12}{&#x27;Python loop&#x27;:&gt;13}{&#x27;Pandas&#x27;:&gt;10}{&#x27;DuckDB&#x27;:&gt;10}&quot;)
+    for name, a, b, c in timing_rows:
+        say(f&quot;   {name:&lt;12}{a:13.3f}{b:10.3f}{c:10.3f}&quot;)
+
+    out = config.DATA_DIR / f&quot;scale_test_{args.rows // 1000}k_results.txt&quot;
+    out.write_text(&quot;\n&quot;.join(lines) + &quot;\n&quot;, encoding=&quot;utf-8&quot;)
+    print(f&quot;\nResults saved to {out}&quot;)</code></pre></div></div></div><div class="step-box"><div class="step-bar">14.2 <span class="step-title">— Engine 1 — python_loop(): the model one row at a time</span></div><div class="step-body"><div class="step-file"><mark>scale_test.py</mark><span class="arrow">lines 54–115</span></div><p>The same formulas as <code>compute_metrics()</code>, as ordinary Python inside a <code>for</code> loop (excerpt):</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scale_test.py · lines 65–113</span></div><pre><code class="language-python">    bands = sorted(config.CREDIT_BANDS)
+    out = []
+    for r in apps.itertuples(index=False):
+        tot, ver, (etype, years, layoff) = income[r.customer_id]
+        monthly_income = tot / 12
+        rate, n = r.interest_rate_pct / 1200, r.term_years * 12
+        pi = r.loan_amount * rate / (1 - (1 + rate) ** -n)
+        high_ins = r.flood_zone in (&quot;AE&quot;, &quot;VE&quot;) or r.state == &quot;FL&quot;
+        tax_ins = r.purchase_price * (config.PROPERTY_TAX_RATE_PCT
+                                      + config.INSURANCE_RATE_PCT * (2.0 if high_ins else 1.0)) / 100 / 12
+        collateral = min(r.purchase_price, r.appraised_value)
+        ltv = r.loan_amount / collateral * 100
+        pmi = r.loan_amount * config.PMI_RATE_PCT / 100 / 12 if (ltv &gt; 80 or r.loan_type == &quot;FHA&quot;) else 0.0
+        piti = pi + tax_ins + pmi + r.hoa_monthly
+        dti = (piti + r.monthly_debt_payments) / monthly_income * 100
+        reserves = r.liquid_assets / piti
+        gap = max(0.0, (r.purchase_price - r.appraised_value) / r.purchase_price * 100)
+        vshare = ver / tot
+
+        base_pd = next(p for lo, _, p in reversed(bands) if r.credit_score &gt;= lo)
+        tenure = 1.8 if years &lt; 1 else 1.3 if years &lt; 3 else 1.0 if years &lt; 10 else 0.7
+        p_job = min(0.60, layoff / 100 * EMP_MULT.get(etype, 1.0) * tenure
+                    * r.local_unemployment_pct / config.NATIONAL_UNEMPLOYMENT_PCT * job_mult)
+        falling = max(0.0, -r.price_change_12m_pct)
+        severity = (min(0.6, 0.05 + 0.02 * r.volatility_index + falling / 100) if decline is None
+                    else decline / 100)
+        stressed = collateral * (1 - severity)
+        loss = max(0.0, r.loan_amount - stressed * (1 - config.FORECLOSURE_COST_PCT / 100))
+        lgd = loss / r.loan_amount * 100
+        mult = ((2.2 if dti &gt; 50 else 1.6 if dti &gt; 43 else 1.2 if dti &gt; 36 else 1.0)
+                * (1.8 if ltv &gt; 95 else 1.5 if ltv &gt; 90 else 1.2 if ltv &gt; 80 else 1.0)
+                * (1.5 if reserves &lt; 2 else 1.15 if reserves &lt; 6 else 1.0)
+                * (1 + 5 * p_job)
+                * (1.4 if stressed &lt; r.loan_amount else 1.0)
+                * (1 + 0.25 * r.delinquencies_24m)
+                * (1.5 if r.bankruptcies_7y &gt; 0 else 1.0)
+                * (1.6 if vshare &lt; 0.5 else 1.25 if vshare &lt; 0.9 else 1.0)
+                * (1.3 if r.occupancy_type == &quot;Investment&quot; else 1.0))
+        pd_ = min(0.60, base_pd * mult)
+        grade = next(g for bound, g in config.RISK_GRADES if pd_ &lt; bound)
+        ysb = r.years_since_bankruptcy if r.years_since_bankruptcy == r.years_since_bankruptcy else 99
+        hard_fail = (r.credit_score &lt; r.min_credit_score or dti &gt; r.max_dti_pct
+                     or ltv &gt; r.max_ltv_pct + 0.05 or vshare &lt; config.MIN_VERIFIED_INCOME_SHARE
+                     or reserves &lt; config.MIN_RESERVE_MONTHS
+                     or (r.bankruptcies_7y &gt; 0 and ysb &lt; config.BANKRUPTCY_WAIT_YEARS)
+                     or r.delinquencies_24m &gt; config.MAX_DELINQUENCIES_24M
+                     or gap &gt; config.MAX_APPRAISAL_GAP_PCT)
+        out.append((r.application_id, r.status, r.state, r.city, pd_, lgd,
+                    pd_ * lgd / 100 * r.loan_amount, grade, hard_fail))</code></pre></div></div></div><div class="step-box"><div class="step-bar">14.3 <span class="step-title">— Engine 2 — pandas_engine(): the app's own code</span></div><div class="step-body"><div class="step-file"><mark>scale_test.py</mark><span class="arrow">lines 120–128</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scale_test.py · lines 120–128</span></div><pre><code class="language-python">def pandas_engine(apps, emp, decline=None, job_mult=1.0):
+    &quot;&quot;&quot;The app&#x27;s own code path: groupby/merge income, vectorized metrics, rule masks.&quot;&quot;&quot;
+    df = apps.merge(analysis.income_summary(emp), on=&quot;customer_id&quot;, how=&quot;left&quot;)
+    d = analysis.compute_metrics(df, decline, job_mult)
+    fail = np.zeros(len(d), dtype=bool)
+    for _, mask_fn, _ in analysis.HARD_RULES:
+        fail |= mask_fn(d).to_numpy()
+    d[&quot;hard_fail&quot;] = fail
+    return d</code></pre></div></div></div><div class="step-box"><div class="step-bar">14.4 <span class="step-title">— Engine 3 — duckdb_engine(): the same model as one SQL query</span></div><div class="step-body"><div class="step-file"><mark>scale_test.py</mark><span class="arrow">lines 133–210</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scale_test.py · lines 213–214</span></div><pre><code class="language-python">def duckdb_engine(con, decline=None, job_mult=1.0):
+    return con.execute(duckdb_sql(decline, job_mult)).df()</code></pre></div><p>The SQL is built by <code>duckdb_sql()</code> as a chain of CTEs (<code>inc</code>, <code>prim</code>, <code>m1</code> … <code>m5</code>) — the last steps:</p><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scale_test.py · lines 188–209</span></div><pre><code class="language-sql">m5 AS (
+    SELECT *,
+           fc_loss / loan_amount * 100                                 AS lgd_pct,
+           LEAST(0.60, base_pd
+             * CASE WHEN dti &gt; 50 THEN 2.2 WHEN dti &gt; 43 THEN 1.6 WHEN dti &gt; 36 THEN 1.2 ELSE 1 END
+             * CASE WHEN ltv_pct &gt; 95 THEN 1.8 WHEN ltv_pct &gt; 90 THEN 1.5 WHEN ltv_pct &gt; 80 THEN 1.2 ELSE 1 END
+             * CASE WHEN reserves &lt; 2 THEN 1.5 WHEN reserves &lt; 6 THEN 1.15 ELSE 1 END
+             * (1 + 5 * p_job)
+             * CASE WHEN stressed_value &lt; loan_amount THEN 1.4 ELSE 1 END
+             * (1 + 0.25 * delinquencies_24m)
+             * CASE WHEN bankruptcies_7y &gt; 0 THEN 1.5 ELSE 1 END
+             * CASE WHEN vshare &lt; 0.5 THEN 1.6 WHEN vshare &lt; 0.9 THEN 1.25 ELSE 1 END
+             * CASE WHEN occupancy_type = &#x27;Investment&#x27; THEN 1.3 ELSE 1 END) AS prob_default
+    FROM m4)
+SELECT application_id, status, state, city, prob_default, lgd_pct,
+       prob_default * lgd_pct / 100 * loan_amount                      AS expected_loss_usd,
+       CASE {grade_case} END                                           AS risk_grade,
+       (credit_score &lt; min_credit_score OR dti &gt; max_dti_pct OR ltv_pct &gt; max_ltv_pct + 0.05
+        OR vshare &lt; {c.MIN_VERIFIED_INCOME_SHARE} OR reserves &lt; {c.MIN_RESERVE_MONTHS}
+        OR (bankruptcies_7y &gt; 0 AND COALESCE(years_since_bankruptcy, 99) &lt; {c.BANKRUPTCY_WAIT_YEARS})
+        OR delinquencies_24m &gt; {c.MAX_DELINQUENCIES_24M} OR gap_pct &gt; {c.MAX_APPRAISAL_GAP_PCT}) AS hard_fail
+FROM m5</code></pre></div><p class="mb-0"><code>con.register("apps", apps)</code> in <code>main()</code> lets DuckDB read the Pandas DataFrame in place, as if it were a table.</p></div></div><div class="step-box"><div class="step-bar">14.5 <span class="step-title">— check_same() — correctness before speed</span></div><div class="step-body"><div class="step-file"><mark>scale_test.py</mark><span class="arrow">lines 247–267</span></div><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">scale_test.py · lines 247–267</span></div><pre><code class="language-python">def check_same(results):
+    &quot;&quot;&quot;Row-by-row comparison against the first engine. Numbers must match to 1e-12; a risk grade
+    may differ only when the default probability sits within 1e-12 of a grade boundary, where the
+    order of floating-point multiplication decides which side it lands on. Returns the summary and
+    the list of such boundary cases so they are reported, not hidden.&quot;&quot;&quot;
+    names = list(results)
+    ref_name, ref = names[0], results[names[0]].set_index(&quot;application_id&quot;)
+    bounds = np.array([b for b, _ in config.RISK_GRADES])
+    boundary_cases = []
+    for name in names[1:]:
+        other = results[name].set_index(&quot;application_id&quot;).reindex(ref.index)
+        for col in (&quot;prob_default&quot;, &quot;lgd_pct&quot;, &quot;expected_loss_usd&quot;):
+            diff = (ref[col] - other[col]).abs().max()
+            assert diff &lt; 1e-6 if col == &quot;expected_loss_usd&quot; else diff &lt; 1e-12, f&quot;{name} {col} differs by {diff}&quot;
+        assert (ref[&quot;hard_fail&quot;].astype(bool) == other[&quot;hard_fail&quot;].astype(bool)).all(), f&quot;{name} hard_fail differs&quot;
+        mismatch = ref.index[ref[&quot;risk_grade&quot;].astype(str) != other[&quot;risk_grade&quot;].astype(str)]
+        for app_id in mismatch:
+            pd_ = ref.at[app_id, &quot;prob_default&quot;]
+            assert np.abs(bounds - pd_).min() &lt; 1e-12, f&quot;{name} grade differs for {app_id} (PD {pd_})&quot;
+            boundary_cases.append((name, app_id, pd_, ref.at[app_id, &quot;risk_grade&quot;], other.at[app_id, &quot;risk_grade&quot;]))
+    return summarize(results[ref_name]), boundary_cases</code></pre></div></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Result</h5><p class="mb-0">Measured on 100,000 applicants: Python loop ~5.9 s, Pandas ~1.3 s, DuckDB ~0.55 s — identical results row by row (one application sits exactly on the 1.5% grade boundary and is reported by name). Full results and analysis are in the <a href="../MORTGAGE-ANALYSIS-APP.html#scale" target="_blank" rel="noopener">mortgage app article</a>.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="callmap" class="mb-5"><h2 class="section-title">15. Call Map — Who Calls What</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Use this as a quick index into the code: where each important function lives, what calls it, and what it calls.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th style="width:20%">Function</th><th style="width:18%">Defined at</th><th style="width:28%">Called by</th><th style="width:34%">Calls</th></tr></thead><tbody><tr><td><code>index()</code></td><td><code>app.py:17</code></td><td>browser GET /</td><td>analysis.form_options()</td></tr><tr><td><code>api_analyze()</code></td><td><code>app.py:22</code></td><td>browser POST /api/analyze</td><td>analysis.run_analysis()</td></tr><tr><td><code>ensure_database()</code></td><td><code>db.py:194</code></td><td>app.py at import</td><td>seed_data.build_database() if the DB is missing</td></tr><tr><td><code>build_database()</code></td><td><code>seed_data.py:438</code></td><td>db.ensure_database(), seed_data.py __main__, scale_test.main()</td><td>db.create_schema(), insert_reference(), generate_applicants(), decide_and_annotate()</td></tr><tr><td><code>decide_and_annotate()</code></td><td><code>seed_data.py:373</code></td><td>build_database()</td><td>analysis.load_dataset(), assessment_note()</td></tr><tr><td><code>run_analysis()</code></td><td><code>analysis.py:788</code></td><td>app.api_analyze()</td><td>load_dataset(), load_notes(), REPORTS[kind]()</td></tr><tr><td><code>load_dataset()</code></td><td><code>analysis.py:144</code></td><td>run_analysis(), seed_data.decide_and_annotate()</td><td>build_where(), Trace.sql(), income_summary(), compute_metrics(), apply_rules()</td></tr><tr><td><code>income_summary()</code></td><td><code>analysis.py:123</code></td><td>load_dataset(), scale_test.pandas_engine()</td><td>pandas groupby / join</td></tr><tr><td><code>compute_metrics()</code></td><td><code>analysis.py:184</code></td><td>load_dataset(), scale_test.pandas_engine()</td><td>monthly_payment()</td></tr><tr><td><code>apply_rules()</code></td><td><code>analysis.py:334</code></td><td>load_dataset()</td><td>HARD_RULES, WARNING_RULES</td></tr><tr><td><code>form_options()</code></td><td><code>analysis.py:831</code></td><td>app.index()</td><td>db.session()</td></tr><tr><td><code>main()</code></td><td><code>scale_test.py:272</code></td><td>python scale_test.py</td><td>seed_data.build_database(), python_loop(), pandas_engine(), duckdb_engine(), check_same(), run_analysis()</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    <a href="../../index.html" class="text-white text-decoration-underline">Home</a> &middot; <a href="../MORTGAGE-ANALYSIS-APP.html" class="text-white text-decoration-underline">The Mortgage App Article</a> &middot; <a href="../../contactus.html" class="text-white text-decoration-underline">Contact Us</a>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

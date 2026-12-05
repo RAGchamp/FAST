@@ -158,6 +158,14 @@
     </div>
   </div>
 
+  <!-- COMPANION CODE WALKTHROUGH -->
+  <div class="card shadow-sm accent-green mb-5">
+    <div class="card-body">
+      <h5 class="mb-2">Want to read the code?</h5>
+      <p class="mb-0">This article explains what the app does and what the scale test found. The companion document <a href="sample-apps/HOW-MORT-ANALYSIS-APP-WORKS-STEP-BY-STEP.html" target="_blank" rel="noopener"><strong>How the Mortgage Analysis App Works — Step by Step</strong></a> walks through the Python code in every file, in the order it runs, from <code>app.py</code> starting up to the report text reaching the browser. It follows one real applicant with the actual values the code computes at each step.</p>
+    </div>
+  </div>
+
   <!-- TOC -->
   <section id="toc" class="mb-5">
     <h2 class="section-title">Table of Contents</h2>
@@ -356,6 +364,7 @@ CHECK ((status = 'Open') = (decision_date IS NULL))</code></pre>
   <!-- 4. WALKTHROUGH -->
   <section id="walkthrough" class="mb-5">
     <h2 class="section-title">4. One Click of "Analyze Data", Step by Step</h2>
+    <p class="mb-4">The short version is below. For every function involved, with full source and line numbers, see the <a href="sample-apps/HOW-MORT-ANALYSIS-APP-WORKS-STEP-BY-STEP.html" target="_blank" rel="noopener">step-by-step code walkthrough</a>.</p>
 
     <div class="step-box">
       <div class="step-bar">4.1 <span class="step-title">— SQL extracts and filters</span></div>
@@ -748,7 +757,7 @@ Maria Alvarez     12         100%          -1.6            -3.6                 
     <h2 class="section-title">10. Run It Yourself</h2>
     <div class="card shadow-sm accent-green">
       <div class="card-body">
-        <p>The code is in the <a href="https://github.com/RAGchamp/FAST/tree/main/Python/sample-apps/mortgage-analysis-app" target="_blank" rel="noopener">FAST repository on GitHub</a>, with the full <a href="https://github.com/RAGchamp/FAST/blob/main/Python/sample-apps/MORTAGE-ANALYSIS-APP-PLAN.md" target="_blank" rel="noopener">design plan</a>.</p>
+        <p>The code is in the <a href="https://github.com/RAGchamp/FAST/tree/main/Python/sample-apps/mortgage-analysis-app" target="_blank" rel="noopener">FAST repository on GitHub</a>, with the full <a href="https://github.com/RAGchamp/FAST/blob/main/Python/sample-apps/MORTAGE-ANALYSIS-APP-PLAN.md" target="_blank" rel="noopener">design plan</a> and the <a href="sample-apps/HOW-MORT-ANALYSIS-APP-WORKS-STEP-BY-STEP.html" target="_blank" rel="noopener">step-by-step code walkthrough</a>.</p>
         <div class="code-window mb-0">
           <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">terminal</span></div>
           <pre><code class="language-plaintext">cd Python/sample-apps/mortgage-analysis-app
