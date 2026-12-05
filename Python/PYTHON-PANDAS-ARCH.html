@@ -1033,6 +1033,134 @@ result = (
         </div>
       </div>
     </div>
+
+    <h3 class="h5 mt-4 mb-3">The Same Task in All Three</h3>
+    <p>This is the running example, average premium by state over the policy portfolio, written three ways. The code looks similar, but the place where it runs is very different.</p>
+    <div class="code-window">
+      <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">same_task_three_ways.py</span></div>
+      <pre><code class="language-python"># 1. Regular Pandas — runs on the driver only, all data in driver RAM
+import pandas as pd
+pdf = pd.read_parquet("/dbfs/data/policies.parquet")
+avg1 = pdf.groupby("State")["Premium"].mean()             # computed immediately
+
+# 2. PySpark — lazy plan, optimized by Catalyst, executed on the workers
+from pyspark.sql import functions as F
+sdf = spark.read.parquet("/data/policies")
+avg2 = sdf.groupBy("State").agg(F.avg("Premium").alias("AvgPremium"))
+avg2.show()                                               # the action triggers the job
+
+# 3. Pandas API on Spark — Pandas syntax, Spark engine underneath
+import pyspark.pandas as ps
+psdf = ps.read_parquet("/data/policies")
+avg3 = psdf.groupby("State")["Premium"].mean()            # translated to a Spark plan
+print(avg3.head())</code></pre>
+    </div>
+
+    <h3 class="h5 mt-4 mb-3">When to Use Which</h3>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <h4 class="h6"><strong>Use Regular Pandas when…</strong></h4>
+        <ul>
+          <li>The data fits comfortably in driver memory. A practical rule is that the DataFrame should use less than about <strong>a third of driver RAM</strong>, because joins, copies and intermediate results often take 2–5× the raw size.</li>
+          <li>You need the full Pandas API: exact index alignment, <code>.iloc</code>/<code>.loc</code> by position, <code>pivot_table</code> quirks, row-by-row logic, or libraries that only accept a Pandas object (scikit-learn, statsmodels, matplotlib, seaborn).</li>
+          <li>You're exploring data interactively and want fast feedback without Spark job overhead. On small data, Pandas is often <em>faster</em> than Spark because there's no scheduling, serialization or shuffle.</li>
+        </ul>
+        <p class="mb-1"><strong>Examples:</strong></p>
+        <ul class="mb-0">
+          <li>Analyzing a 200,000-row <strong>sample</strong> of policies to decide which features to build.</li>
+          <li>A 50-row lookup table of state tax rates, or a monthly summary table that's already been aggregated.</li>
+          <li>Training a scikit-learn model on a feature table of 2 million rows × 40 columns (about 640 MB).</li>
+          <li>Plotting the premium distribution, or building a quick report table for a slide.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-yellow mb-4">
+      <div class="card-body">
+        <h4 class="h6"><strong>Use PySpark DataFrames when…</strong></h4>
+        <ul>
+          <li>The data is larger than one machine's memory, or will grow to be.</li>
+          <li>You're building production pipelines (ETL, scheduled jobs, Delta Lake tables) where performance, reliability and Catalyst optimization matter.</li>
+          <li>The work is mostly joins, filters, aggregations and window functions, which Spark distributes well.</li>
+          <li>You need features like Structured Streaming, Delta <code>MERGE</code>, partitioned writes or Spark SQL interoperability.</li>
+        </ul>
+        <p class="mb-1"><strong>Examples:</strong></p>
+        <ul class="mb-0">
+          <li>The full portfolio of <strong>50 million policies</strong>: computing average premium by state, or joining policies to 300 million claims records.</li>
+          <li>A nightly job that reads raw policy files, cleans them and writes a curated Delta table.</li>
+          <li>Building ML features for every policy, such as claims count in the last 3 years using window functions.</li>
+          <li>Streaming new claims from a message queue and updating risk scores continuously.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <h4 class="h6"><strong>Use Pandas API on Spark when…</strong></h4>
+        <ul>
+          <li>Your team knows Pandas well but the data has outgrown one machine.</li>
+          <li>You're scaling up an existing Pandas script and want to keep most of its code, accepting that some parts will need changes.</li>
+          <li>The operations are mainly column-wise: <code>groupby</code>, <code>merge</code>, <code>fillna</code>, arithmetic on columns, <code>describe</code>.</li>
+        </ul>
+        <p class="mb-1"><strong>Examples:</strong></p>
+        <ul>
+          <li>An actuary's Pandas notebook that worked on one state's policies (2 million rows) now has to run on all 50 million. Changing <code>pd.read_parquet</code> to <code>ps.read_parquet</code> keeps most of the logic.</li>
+          <li>Data scientists who want to explore the full dataset with familiar syntax, without learning <code>F.col</code> and <code>groupBy().agg()</code> first.</li>
+        </ul>
+        <p class="mb-1"><strong>Be careful with:</strong></p>
+        <ul class="mb-0">
+          <li>Row-by-row <code>apply</code> with arbitrary Python functions, which are slow and costly to distribute.</li>
+          <li>Operations that depend on row order or a default sequential index. These can trigger an expensive single-partition step.</li>
+          <li>Calling <code>.to_pandas()</code> on large results, which brings everything back to the driver (see Section 13).</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="h5 mt-4 mb-3">Quick Decision Guide</h3>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead><tr><th style="width:45%">Situation</th><th>Choose</th></tr></thead>
+            <tbody>
+              <tr><td>Data fits easily in driver RAM, analysis or plotting</td><td>Regular Pandas</td></tr>
+              <tr><td>A library needs a <code>pandas.DataFrame</code> (scikit-learn, matplotlib)</td><td>Regular Pandas, after reducing the data with Spark</td></tr>
+              <tr><td>Data larger than driver RAM, production ETL</td><td>PySpark</td></tr>
+              <tr><td>Joins, window functions or streaming at scale</td><td>PySpark</td></tr>
+              <tr><td>Existing Pandas code must scale up with minimal rewriting</td><td>Pandas API on Spark</td></tr>
+              <tr><td>Team knows Pandas, data is large, exploratory work</td><td>Pandas API on Spark</td></tr>
+              <tr><td>Custom Python logic on large data, applied per group</td><td>PySpark with a Pandas UDF (<code>applyInPandas</code>, see Section 13)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="h5 mt-4 mb-3">Combining Them in One Workflow</h3>
+    <p>In practice, you rarely choose just one. A typical insurance ML workflow uses each tool for the stage it's best at: <strong>Spark for the heavy lifting, Pandas for the small final result.</strong></p>
+    <div class="code-window">
+      <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">combined_workflow.py</span></div>
+      <pre><code class="language-python">from pyspark.sql import functions as F
+import pyspark.pandas as ps
+
+# Step 1 — PySpark: join and aggregate 50M policies with 300M claims (distributed)
+policies = spark.read.table("insurance.policies")
+claims   = spark.read.table("insurance.claims")
+features = (policies.join(claims, "PolicyId", "left")
+                    .groupBy("PolicyId", "State", "Premium")
+                    .agg(F.count("ClaimId").alias("ClaimCount"),
+                         F.sum("ClaimAmount").alias("TotalClaims")))
+
+# Step 2 — Pandas API on Spark: familiar cleanup syntax, still distributed
+psdf = features.pandas_api()
+psdf["TotalClaims"] = psdf["TotalClaims"].fillna(0)
+psdf["LossRatio"]   = psdf["TotalClaims"] / psdf["Premium"]
+
+# Step 3 — Regular Pandas: take a small sample to the driver for modeling and plots
+sample_pdf = psdf.to_spark().sample(fraction=0.01, seed=42).toPandas()   # ~500K rows
+sample_pdf.plot.scatter(x="Premium", y="LossRatio")</code></pre>
+    </div>
     <div class="card shadow-sm accent-green">
       <div class="card-body">
         <p class="mb-0"><strong>Central takeaway:</strong> PySpark and Pandas API on Spark share the <em>same</em> distributed execution engine. Regular Pandas has a fundamentally different execution model. Don't think of Databricks as a way to make a regular Pandas DataFrame bigger — think of it as an environment where you can move between single-machine Pandas processing and distributed Spark processing, depending on the workload.</p>
