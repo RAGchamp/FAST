@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data File Types — How pandas and Spark Read CSV, JSON, XML, Parquet and More</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{ --biz-blue:#0d6efd; --biz-blue-dark:#084298; --biz-yellow:#ffc107; --biz-red:#dc3545; --biz-green:#198754;
+         --biz-purple:#6f42c1; --nav-blue:#04264d; --nav-yellow:#ffd60a; }
+  body{ background:#f7f8fa; margin:0; }
+  .topnav{ position:sticky; top:0; z-index:1030; background:var(--nav-blue); color:var(--nav-yellow); padding:.9rem 1.5rem;
+           display:flex; justify-content:space-between; align-items:center; box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{ font-weight:600; font-size:1.05rem; color:var(--nav-yellow); letter-spacing:.15em; word-spacing:.6em; font-style:italic; }
+  @media (max-width:576px){ .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; } }
+  section[id]{ scroll-margin-top:84px; } html{ scroll-behavior:smooth; }
+  .hero{ background:linear-gradient(120deg, var(--biz-blue-dark) 0%, var(--biz-blue) 55%, #3d8bfd 100%); color:#fff; }
+  .hero code{ color:#fff; background:rgba(255,255,255,.15); }
+  .accent-blue{ border-left:5px solid var(--biz-blue); } .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); } .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+  .accent-purple{ border-left:5px solid var(--biz-purple); }
+  .section-title{ display:inline-flex; align-items:center; gap:.6rem; padding-bottom:.4rem; border-bottom:3px solid var(--biz-blue); margin-bottom:1.25rem; }
+  .toc-num{ display:inline-flex; align-items:center; justify-content:center; width:1.8rem; height:1.8rem; border-radius:50%;
+            background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem; margin-right:.5rem; flex:none; }
+  .toc-list a{ text-decoration:none; color:#212529; } .toc-list a:hover{ color:var(--biz-blue); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; } .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{ background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem; display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif; }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+  .step-box{ background:#e9ecef; border-radius:.5rem; overflow:hidden; margin:0 0 1.25rem; box-shadow:0 .15rem .5rem rgba(0,0,0,.12); }
+  .step-box .step-bar{ background:var(--nav-blue); color:#5BF527; font-weight:700; padding:.5rem 1.1rem; font-size:.95rem; letter-spacing:.02em; }
+  .step-box .step-body{ padding:1rem 1.25rem; } .step-box .step-body p:last-child{ margin-bottom:0; }
+  .step-box .step-file{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.8rem; margin-bottom:.7rem; }
+  .step-box .step-file mark{ background:var(--biz-yellow); color:#2b2b2b; padding:.15rem .5rem; border-radius:.25rem; font-weight:600; }
+  .step-box .step-file .arrow{ color:#6c757d; margin:0 .3rem; font-family:'Segoe UI',Roboto,sans-serif; }
+  .size-table .bar{ height:.75rem; background:linear-gradient(90deg, var(--biz-blue), #6ea8fe); border-radius:.25rem; min-width:2px; }
+  .filter-panel{ background:#e7f1ff; border:2px solid #084298; border-radius:.5rem; padding:.9rem 1rem; }
+  .type-dot{ display:inline-block; width:.7rem; height:.7rem; border-radius:50%; margin-right:.35rem; vertical-align:baseline; }
+  .file-table{ font-size:.85rem; } .file-table thead th{ position:sticky; top:72px; z-index:2; cursor:pointer; white-space:nowrap; }
+  .file-table td.path{ font-family:'Fira Code',Consolas,monospace; font-size:.78rem; overflow-wrap:anywhere; }
+  .file-table td.desc{ overflow-wrap:anywhere; }
+  .type-badge{ display:inline-block; padding:.1rem .45rem; border-radius:.3rem; color:#fff; font-size:.72rem; font-weight:600; white-space:nowrap; }
+  footer{ background:var(--nav-blue); } footer a{ color:#fff; }
+</style>
+<style>
+  .out-window{ background:#f8f9fa; border:1px solid #ced4da; border-radius:.5rem; margin:-.75rem 0 1.5rem; overflow:hidden; }
+  .out-window .out-title{ background:#d1e7dd; color:#0f5132; font-size:.78rem; font-weight:700; padding:.3rem .9rem; letter-spacing:.03em; }
+  .out-window pre{ margin:0; padding:.75rem 1rem; font-size:.8rem; color:#212529; white-space:pre; overflow-x:auto; }
+  .file-window{ background:#fffdf3; border:1px solid #e0c97a; border-radius:.5rem; margin:1rem 0 1.25rem; overflow:hidden; }
+  .file-window .out-title{ background:#fff3cd; color:#664d03; font-size:.78rem; font-weight:700; padding:.3rem .9rem; }
+  .file-window pre{ margin:0; padding:.75rem 1rem; font-size:.8rem; white-space:pre; overflow-x:auto; }
+  .tool-pill{ display:inline-block; font-size:.72rem; font-weight:700; padding:.12rem .5rem; border-radius:.3rem; color:#fff; margin-right:.35rem; }
+  .pill-pandas{ background:#150458; } .pill-spark{ background:#e25a1c; } .pill-ps{ background:#6f42c1; } .pill-snow{ background:#29b5e8; }
+  .table td code, .table th code{ overflow-wrap:anywhere; }
+  .yes{ color:#198754; font-weight:700; } .no{ color:#dc3545; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="topnav">
+  <a class="brand" href="../index.html" title="Back to home"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></a>
+  <div class="tagline">DATA FILE TYPES</div>
+</div>
+<header class="hero py-5">
+  <div class="container"><div class="row align-items-center"><div class="col-lg-9">
+    <span class="badge rounded-pill bg-warning text-dark mb-3">Data Engineering · pandas · PySpark · File Formats</span>
+    <h1 class="display-6 fw-bold">Data File Types — How pandas and Spark Read Them</h1>
+    <p class="lead mb-0">CSV, delimited and fixed-width text, logs, JSON, JSON Lines, XML, Excel, Parquet, ORC, Avro, Arrow/Feather and Delta Lake: what each format is, when to use it, and how regular Python pandas and Apache Spark (PySpark) extract data from it — with sample files and the real output of every example.</p>
+    <p class="mt-3 mb-0"><span class="badge bg-light text-dark fs-6 fw-semibold">Verified Dec-6-2026</span> <span class="ms-2">Every example was run with pandas 2.3.3, PySpark 4.3.0 and PyArrow 26.0.1.</span></p>
+  </div></div></div>
+</header>
+<main class="container my-5">
+  <div class="mb-5"><div class="card border-0 shadow-sm"><div class="card-body py-3"><div class="row g-2 small text-center text-md-start">
+    <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-blue);"></span>Blue — explanation</div>
+    <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-green);"></span>Green — tip / verified by running</div>
+    <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-yellow);"></span>Yellow — nuance to watch</div>
+    <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-red);"></span>Red — pitfall / anti-pattern</div>
+  </div></div></div></div>
+<section id="toc" class="mb-5"><h2 class="section-title">Table of Contents</h2><div class="card shadow-sm"><div class="card-body"><div class="row toc-list"><div class="col-md-6"><div class="toc-item"><span class="toc-num">0</span><a href="#overview">Overview</a></div><div class="toc-item"><span class="toc-num">1</span><a href="#glance">The Formats at a Glance</a></div><div class="toc-item"><span class="toc-num">2</span><a href="#readers">How the Readers Work</a></div><div class="toc-item"><span class="toc-num">3</span><a href="#csv">CSV</a></div><div class="toc-item"><span class="toc-num">4</span><a href="#delimited">Delimited Flat Files (.txt)</a></div><div class="toc-item"><span class="toc-num">5</span><a href="#fixed">Fixed-Width Flat Files</a></div><div class="toc-item"><span class="toc-num">6</span><a href="#logs">Plain Text and Log Files</a></div><div class="toc-item"><span class="toc-num">7</span><a href="#json">JSON</a></div><div class="toc-item"><span class="toc-num">8</span><a href="#jsonl">JSON Lines</a></div></div><div class="col-md-6"><div class="toc-item"><span class="toc-num">9</span><a href="#xml">XML</a></div><div class="toc-item"><span class="toc-num">10</span><a href="#excel">Excel</a></div><div class="toc-item"><span class="toc-num">11</span><a href="#parquet">Parquet</a></div><div class="toc-item"><span class="toc-num">12</span><a href="#orc">ORC</a></div><div class="toc-item"><span class="toc-num">13</span><a href="#avro">Avro</a></div><div class="toc-item"><span class="toc-num">14</span><a href="#feather">Arrow IPC / Feather</a></div><div class="toc-item"><span class="toc-num">15</span><a href="#delta">Delta Lake and Iceberg</a></div><div class="toc-item"><span class="toc-num">16</span><a href="#gotchas">Gotchas Common to Every Format</a></div><div class="toc-item"><span class="toc-num">17</span><a href="#choosing">Choosing a Format</a></div></div></div></div></div></section>
+<section id="overview" class="mb-5"><h2 class="section-title">0. Overview</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p>Data arrives in many shapes: text files a person can open in Notepad (CSV, delimited or fixed-width .txt, logs, JSON, XML), spreadsheet files (Excel), and binary formats built for analytics (Parquet, ORC, Avro, Arrow/Feather), plus table formats layered on top of Parquet (Delta Lake, Apache Iceberg). This page shows each one with a real sample file, then reads it two ways:</p><ul><li><strong>pandas</strong> reads the whole file, right now, into memory on one machine, and you get a DataFrame full of values.</li><li><strong>Spark</strong> reads lazily and in parallel: <code>spark.read</code> returns a DataFrame plan; when an action runs, each executor reads its own slice (split) of the files.</li></ul><p class="mb-0">Every code block on this page was run while the page was built — pandas 2.3.3, PySpark 4.3.0, PyArrow 26.0.1 — and the green boxes show the real output. All sample files describe the same four mortgage loans, so you can compare like for like. (The pandas API on Spark in PySpark 4.3.0 does not yet import with pandas 3.x, so pandas 2.x is used here.)</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="glance" class="mb-5"><h2 class="section-title">1. The Formats at a Glance</h2><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:13%">Format</th><th style="width:13%">Layout</th><th style="width:16%">Schema / types stored?</th><th style="width:8%">Nested data</th><th style="width:15%">Splittable for parallel reads</th><th style="width:9%">Human-readable</th><th style="width:26%">Typical use</th></tr></thead><tbody><tr><td><strong>CSV</strong></td><td>Row text</td><td><span class="no">No</span> — everything is text; types are guessed</td><td><span class="no">No</span></td><td><span class="yes">Yes</span> (uncompressed or splittable codec)</td><td><span class="yes">Yes</span></td><td>Exchange with spreadsheets, legacy systems, exports</td></tr><tr><td><strong>Delimited .txt</strong> (pipe, tab)</td><td>Row text</td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Mainframe and vendor feeds where commas appear in the data</td></tr><tr><td><strong>Fixed-width .txt</strong></td><td>Row text, columns by position</td><td><span class="no">No</span> — a layout document (copybook) describes it</td><td><span class="no">No</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Mainframe / COBOL extracts, bank and insurance files</td></tr><tr><td><strong>Plain text / logs</strong></td><td>Lines</td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Application and server logs; parse with regular expressions</td></tr><tr><td><strong>JSON</strong> (one document)</td><td>Tree text</td><td>Partly — strings, numbers, booleans, null</td><td><span class="yes">Yes</span></td><td><span class="no">No</span> — a single document must be parsed whole</td><td><span class="yes">Yes</span></td><td>API responses, config</td></tr><tr><td><strong>JSON Lines</strong> (NDJSON)</td><td>One JSON object per line</td><td>Partly</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Event streams, logs, data lake landing zones</td></tr><tr><td><strong>XML</strong></td><td>Tree text with tags and attributes</td><td>Optional (XSD), not used by readers by default</td><td><span class="yes">Yes</span></td><td>Spark: by rowTag</td><td><span class="yes">Yes</span></td><td>Enterprise / B2B integration, finance (FpML, ISO 20022), healthcare (HL7 CDA)</td></tr><tr><td><strong>Excel</strong> (.xlsx)</td><td>Zipped XML workbook, many sheets</td><td>Cell types, loosely</td><td><span class="no">No</span></td><td><span class="no">No</span></td><td>Via Excel</td><td>Business users' data, small reference tables</td></tr><tr><td><strong>Parquet</strong></td><td>Columnar binary</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span> (row groups)</td><td><span class="no">No</span></td><td>The default analytics format; data lakes, Spark, Databricks</td></tr><tr><td><strong>ORC</strong></td><td>Columnar binary</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span> (stripes)</td><td><span class="no">No</span></td><td>Hive-era data lakes</td></tr><tr><td><strong>Avro</strong></td><td>Row binary + embedded schema</td><td><span class="yes">Yes</span> (JSON schema in the file)</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span> (blocks)</td><td><span class="no">No</span></td><td>Kafka messages, streaming, schema evolution</td></tr><tr><td><strong>Arrow IPC / Feather</strong></td><td>Columnar binary, the in-memory layout on disk</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Not via Spark's readers</td><td><span class="no">No</span></td><td>Fast hand-off between Python, R and tools on one machine</td></tr><tr><td><strong>Delta Lake / Iceberg</strong></td><td>Parquet files + a transaction log</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="no">No</span></td><td>Lakehouse tables: ACID updates, MERGE, time travel</td></tr></tbody></table></div></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0"><strong>Row vs columnar.</strong> Row formats (CSV, JSON, Avro) store one record after another — good for writing records as they arrive. Columnar formats (Parquet, ORC) store each column together — a query that needs 3 of 50 columns reads only those 3, and similar values next to each other compress very well. That is why analytics engines prefer Parquet.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="readers" class="mb-5"><h2 class="section-title">2. How the Readers Work</h2><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:16%"></th><th style="width:42%">pandas</th><th style="width:42%">Spark</th></tr></thead><tbody><tr><td>When the file is read</td><td>Immediately, the whole file (unless you use chunksize / nrows)</td><td>Lazily; only when an action runs. Schema inference may read a sample earlier</td></tr><tr><td>Who reads it</td><td>One Python process</td><td>Many executor tasks, one per file split; the driver only plans</td></tr><tr><td>Parsers</td><td>C parser for CSV (or engine='pyarrow'); PyArrow for Parquet / ORC / Feather; lxml for XML; openpyxl for .xlsx</td><td>JVM data sources: CSV, JSON, XML (built in since Spark 4.0), text, Parquet, ORC; Avro via the spark-avro module</td></tr><tr><td>Types for text formats</td><td>Inferred from all rows; override with dtype=, parse_dates=</td><td>Everything is string unless inferSchema=true (an extra pass over the data) or you pass a schema</td></tr><tr><td>Reading only some columns</td><td>usecols= (CSV), columns= (Parquet / ORC / Feather)</td><td>select() — column pruning happens automatically for columnar formats</td></tr><tr><td>Filtering while reading</td><td>filters= for Parquet (PyArrow)</td><td>filter() is pushed down into Parquet / ORC / JSON / CSV scans automatically</td></tr><tr><td>Bad records</td><td>on_bad_lines='error' | 'warn' | 'skip'</td><td>mode PERMISSIVE (bad values → null, keep raw text in _corrupt_record) | DROPMALFORMED | FAILFAST</td></tr><tr><td>Many files</td><td>Loop + pd.concat (or pass a directory to read_parquet)</td><td>Pass a folder, a glob or a list; partition folders like state=MA/ become columns</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="csv" class="mb-5"><h2 class="section-title">3. CSV — Comma-Separated Values</h2><div class="file-window"><div class="out-title">Sample file: data/loans.csv</div><pre>loan_id,applicant,state,zip,amount,rate,opened,approved
+L001,Ana Lee,MA,02134,250000.0,6.25,2026-01-15,True
+L002,Raj Patel,TX,75001,410000.0,6.75,2026-02-03,True
+L003,"Mia Chen, Jr.",CA,94105,780000.0,,2026-02-20,False
+L004,Omar Diaz,NJ,07030,315000.0,6.5,2026-03-11,True</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_csv("data/loans.csv")
+print(df)
+print(df.dtypes)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id      applicant state    zip    amount  rate      opened  approved
+0    L001        Ana Lee    MA   2134  250000.0  6.25  2026-01-15      True
+1    L002      Raj Patel    TX  75001  410000.0  6.75  2026-02-03      True
+2    L003  Mia Chen, Jr.    CA  94105  780000.0   NaN  2026-02-20     False
+3    L004      Omar Diaz    NJ   7030  315000.0  6.50  2026-03-11      True
+loan_id       object
+applicant     object
+state         object
+zip            int64
+amount       float64
+rate         float64
+opened        object
+approved        bool
+dtype: object</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.csv("data/loans.csv", header=True, inferSchema=True)
+df.show()
+df.printSchema()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+-------------+-----+-----+--------+----+----------+--------+
+|loan_id|    applicant|state|  zip|  amount|rate|    opened|approved|
++-------+-------------+-----+-----+--------+----+----------+--------+
+|   L001|      Ana Lee|   MA| 2134|250000.0|6.25|2026-01-15|    true|
+|   L002|    Raj Patel|   TX|75001|410000.0|6.75|2026-02-03|    true|
+|   L003|Mia Chen, Jr.|   CA|94105|780000.0|NULL|2026-02-20|   false|
+|   L004|    Omar Diaz|   NJ| 7030|315000.0| 6.5|2026-03-11|    true|
++-------+-------------+-----+-----+--------+----+----------+--------+
+
+root
+ |-- loan_id: string (nullable = true)
+ |-- applicant: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: integer (nullable = true)
+ |-- amount: double (nullable = true)
+ |-- rate: double (nullable = true)
+ |-- opened: date (nullable = true)
+ |-- approved: boolean (nullable = true)</pre></div></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><h5>Two classic CSV surprises</h5><p class="mb-0">Look at <code>zip</code>: both readers guessed a number, so <code>02134</code> became <code>2134</code> — the leading zero is gone. A comma inside a quoted field (<code>"Mia Chen, Jr."</code>) is handled correctly by both. Spark also guessed that <code>opened</code> is a date; pandas left it as text.</p></div></div><div class="step-box"><div class="step-bar">3.1 <span class="step-title">— Fix: state the types instead of guessing</span></div><div class="step-body"><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_csv("data/loans.csv",
+                 dtype={"zip": "string"},
+                 parse_dates=["opened"])
+print(df[["loan_id", "zip", "opened"]])
+print(df[["zip", "opened"]].dtypes)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id    zip     opened
+0    L001  02134 2026-01-15
+1    L002  75001 2026-02-03
+2    L003  94105 2026-02-20
+3    L004  07030 2026-03-11
+zip       string[python]
+opened    datetime64[ns]
+dtype: object</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">schema = ("loan_id STRING, applicant STRING, state STRING, zip STRING, "
+          "amount DOUBLE, rate DOUBLE, opened DATE, approved BOOLEAN")
+df = spark.read.csv("data/loans.csv", header=True, schema=schema)
+df.select("loan_id", "zip", "opened").show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+-----+----------+
+|loan_id|  zip|    opened|
++-------+-----+----------+
+|   L001|02134|2026-01-15|
+|   L002|75001|2026-02-03|
+|   L003|94105|2026-02-20|
+|   L004|07030|2026-03-11|
++-------+-----+----------+</pre></div><p>Passing a schema is also faster: Spark skips the inference pass over the data.</p></div></div></div></div><div class="step-box"><div class="step-bar">3.2 <span class="step-title">— Compressed CSV</span></div><div class="step-body"><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_csv("data/loans.csv.gz")   # compression inferred from .gz
+print(len(df), "rows")</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>4 rows</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.csv("data/loans.csv.gz", header=True)
+print(df.count(), "rows")</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>4 rows</pre></div></div></div></div></div><div class="card shadow-sm accent-red mb-4"><div class="card-body"><p class="mb-0">A <code>.gz</code> file cannot be split, so Spark reads each one with a single task. For big data, prefer many moderately sized files, a splittable codec, or better, convert to Parquet.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="delimited" class="mb-5"><h2 class="section-title">4. Delimited Flat Files (.txt with | or tab)</h2><div class="file-window"><div class="out-title">Sample file: data/loans_pipe.txt</div><pre>loan_id|applicant|state|zip|amount|rate|opened|approved
+L001|Ana Lee|MA|02134|250000.0|6.25|2026-01-15|True
+L002|Raj Patel|TX|75001|410000.0|6.75|2026-02-03|True
+L003|Mia Chen, Jr.|CA|94105|780000.0||2026-02-20|False
+L004|Omar Diaz|NJ|07030|315000.0|6.5|2026-03-11|True</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_csv("data/loans_pipe.txt", sep="|", dtype={"zip": "string"})
+print(df[["loan_id", "applicant", "zip", "amount"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id      applicant    zip    amount
+0    L001        Ana Lee  02134  250000.0
+1    L002      Raj Patel  75001  410000.0
+2    L003  Mia Chen, Jr.  94105  780000.0
+3    L004      Omar Diaz  07030  315000.0</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.csv("data/loans_pipe.txt", sep="|", header=True)
+df.select("loan_id", "applicant", "zip", "amount").show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+-------------+-----+--------+
+|loan_id|    applicant|  zip|  amount|
++-------+-------------+-----+--------+
+|   L001|      Ana Lee|02134|250000.0|
+|   L002|    Raj Patel|75001|410000.0|
+|   L003|Mia Chen, Jr.|94105|780000.0|
+|   L004|    Omar Diaz|07030|315000.0|
++-------+-------------+-----+--------+</pre></div></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><p class="mb-0">A ".txt" extension says nothing about structure — the delimiter does. Both readers treat any single-character separator the same way as a comma: <code>sep="\t"</code> for tab-separated files. Without <code>inferSchema</code>, Spark leaves every column as a string, which keeps <code>zip</code> intact.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="fixed" class="mb-5"><h2 class="section-title">5. Fixed-Width Flat Files</h2><div class="file-window"><div class="out-title">Sample file: data/loans_fixed.txt</div><pre>L001 MA     250000  Ana Lee       
+L002 TX     410000  Raj Patel     
+L003 CA     780000  Mia Chen, Jr. 
+L004 NJ     315000  Omar Diaz</pre></div><p>No delimiters and no header: positions 1–5 are the loan id, 6–8 the state, 9–18 the amount (right-aligned), 21–34 the applicant.</p><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_fwf("data/loans_fixed.txt",
+                 colspecs=[(0, 5), (5, 8), (8, 18), (20, 34)],
+                 names=["loan_id", "state", "amount", "applicant"],
+                 header=None)
+print(df)
+print(df.dtypes)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id state  amount      applicant
+0    L001    MA  250000        Ana Lee
+1    L002    TX  410000      Raj Patel
+2    L003    CA  780000  Mia Chen, Jr.
+3    L004    NJ  315000      Omar Diaz
+loan_id      object
+state        object
+amount        int64
+applicant    object
+dtype: object</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">raw = spark.read.text("data/loans_fixed.txt")      # one string column: value
+df = raw.select(
+    F.trim(F.substring("value", 1, 5)).alias("loan_id"),
+    F.trim(F.substring("value", 6, 3)).alias("state"),
+    F.trim(F.substring("value", 9, 10)).cast("double").alias("amount"),
+    F.trim(F.substring("value", 21, 14)).alias("applicant"))
+df.show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+-----+--------+-------------+
+|loan_id|state|  amount|    applicant|
++-------+-----+--------+-------------+
+|   L001|   MA|250000.0|      Ana Lee|
+|   L002|   TX|410000.0|    Raj Patel|
+|   L003|   CA|780000.0|Mia Chen, Jr.|
+|   L004|   NJ|315000.0|    Omar Diaz|
++-------+-----+--------+-------------+</pre></div><p>Spark has no fixed-width reader: read lines as text and cut them with <code>substring</code> (1-based positions).</p></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">pandas <code>colspecs</code> are 0-based, end-exclusive (like Python slices); Spark <code>substring(col, pos, len)</code> is 1-based with a length. Mixing the two up silently shifts every field by one character. Mainframe files may also be EBCDIC-encoded or contain packed decimals (COMP-3), which need a converter first.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="logs" class="mb-5"><h2 class="section-title">6. Plain Text and Log Files</h2><div class="file-window"><div class="out-title">Sample file: data/app.log</div><pre>2026-12-01 09:15:02 INFO  loan=L001 decision=approved amount=250000
+2026-12-01 09:15:07 WARN  loan=L003 decision=review amount=780000
+2026-12-01 09:16:44 INFO  loan=L002 decision=approved amount=410000
+2026-12-01 09:17:30 ERROR loan=L004 credit bureau timeout</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">pattern = (r"^(?P&lt;ts&gt;\S+ \S+) (?P&lt;level&gt;\w+)\s+loan=(?P&lt;loan&gt;\w+)"
+           r"(?: decision=(?P&lt;decision&gt;\w+) amount=(?P&lt;amount&gt;\d+))?")
+lines = pd.read_csv("data/app.log", header=None, names=["line"], sep="\x01")
+df = lines["line"].str.extract(pattern)
+print(df)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>                    ts  level  loan  decision  amount
+0  2026-12-01 09:15:02   INFO  L001  approved  250000
+1  2026-12-01 09:15:07   WARN  L003    review  780000
+2  2026-12-01 09:16:44   INFO  L002  approved  410000
+3  2026-12-01 09:17:30  ERROR  L004       NaN     NaN</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">pattern = (r"^(\S+ \S+) (\w+)\s+loan=(\w+)"
+           r"(?: decision=(\w+) amount=(\d+))?")
+lines = spark.read.text("data/app.log")
+df = lines.select(
+    F.regexp_extract("value", pattern, 1).alias("ts"),
+    F.regexp_extract("value", pattern, 2).alias("level"),
+    F.regexp_extract("value", pattern, 3).alias("loan"),
+    F.regexp_extract("value", pattern, 4).alias("decision"),
+    F.regexp_extract("value", pattern, 5).alias("amount"))
+df.show(truncate=False)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------------------+-----+----+--------+------+
+|ts                 |level|loan|decision|amount|
++-------------------+-----+----+--------+------+
+|2026-12-01 09:15:02|INFO |L001|approved|250000|
+|2026-12-01 09:15:07|WARN |L003|review  |780000|
+|2026-12-01 09:16:44|INFO |L002|approved|410000|
+|2026-12-01 09:17:30|ERROR|L004|        |      |
++-------------------+-----+----+--------+------+</pre></div></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">When an optional group doesn't match, pandas returns <code>NaN</code> while Spark's <code>regexp_extract</code> returns an empty string — check for both when you filter. The pandas trick here: read the log as a one-column CSV whose separator (<code>\x01</code>) never occurs, so each line stays whole.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="json" class="mb-5"><h2 class="section-title">7. JSON</h2><div class="file-window"><div class="out-title">Sample file: data/loans.json</div><pre>[
+  {
+    "loan_id": "L001",
+    "amount": 250000.0,
+    "borrower": {
+      "name": "Ana Lee",
+      "credit_score": 742
+    },
+    "tags": [
+      "first-time"
+    ]
+  },
+…</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">import json
+with open("data/loans.json") as f:
+    records = json.load(f)
+df = pd.json_normalize(records)          # flattens nested objects
+print(df)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id    amount             tags  borrower.name  borrower.credit_score
+0    L001  250000.0     [first-time]        Ana Lee                    742
+1    L002  410000.0               []      Raj Patel                    688
+2    L003  780000.0  [jumbo, review]  Mia Chen, Jr.                    801
+3    L004  315000.0           [refi]      Omar Diaz                    715</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.json("data/loans.json", multiLine=True)
+df.printSchema()
+df.select("loan_id", "borrower.name", "borrower.credit_score",
+          F.size("tags").alias("n_tags")).show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>root
+ |-- amount: double (nullable = true)
+ |-- borrower: struct (nullable = true)
+ |    |-- credit_score: long (nullable = true)
+ |    |-- name: string (nullable = true)
+ |-- loan_id: string (nullable = true)
+ |-- tags: array (nullable = true)
+ |    |-- element: string (containsNull = true)
+
++-------+-------------+------------+------+
+|loan_id|         name|credit_score|n_tags|
++-------+-------------+------------+------+
+|   L001|      Ana Lee|         742|     1|
+|   L002|    Raj Patel|         688|     0|
+|   L003|Mia Chen, Jr.|         801|     2|
+|   L004|    Omar Diaz|         715|     1|
++-------+-------------+------------+------+</pre></div></div></div><div class="step-box"><div class="step-bar">7.1 <span class="step-title">— Plain read_json keeps nested objects as Python dicts</span></div><div class="step-body"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_json("data/loans.json")
+print(df[["loan_id", "borrower"]])
+print(type(df.loc[0, "borrower"]))</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id                                        borrower
+0    L001        {'name': 'Ana Lee', 'credit_score': 742}
+1    L002      {'name': 'Raj Patel', 'credit_score': 688}
+2    L003  {'name': 'Mia Chen, Jr.', 'credit_score': 801}
+3    L004      {'name': 'Omar Diaz', 'credit_score': 715}
+&lt;class 'dict'&gt;</pre></div></div></div><div class="step-box"><div class="step-bar">7.2 <span class="step-title">— Arrays: one row per element</span></div><div class="step-body"><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.json_normalize(records)
+print(df.explode("tags")[["loan_id", "tags"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id        tags
+0    L001  first-time
+1    L002         NaN
+2    L003       jumbo
+2    L003      review
+3    L004        refi</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df.select("loan_id", F.explode_outer("tags").alias("tag")).show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+----------+
+|loan_id|       tag|
++-------+----------+
+|   L001|first-time|
+|   L002|      NULL|
+|   L003|     jumbo|
+|   L003|    review|
+|   L004|      refi|
++-------+----------+</pre></div></div></div></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">A pretty-printed JSON document (one array spanning many lines) needs <code>multiLine=True</code> in Spark, and is then read by a single task because it can't be split. Spark keeps nesting as <code>struct</code> and <code>array</code> types you can query with dot paths; pandas gives you dicts and lists unless you flatten with <code>json_normalize</code>. With <code>explode</code>, pandas keeps a row with NaN for an empty list; in Spark use <code>explode_outer</code> to keep it (plain <code>explode</code> drops it).</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="jsonl" class="mb-5"><h2 class="section-title">8. JSON Lines (NDJSON)</h2><div class="file-window"><div class="out-title">Sample file: data/loans.jsonl</div><pre>{"loan_id": "L001", "amount": 250000.0, "borrower": {"name": "Ana Lee", "credit_score": 742}, "tags": ["first-time"]}
+{"loan_id": "L002", "amount": 410000.0, "borrower": {"name": "Raj Patel", "credit_score": 688}, "tags": []}
+{"loan_id": "L003", "amount": 780000.0, "borrower": {"name": "Mia Chen, Jr.", "credit_score": 801}, "tags": ["jumbo", "review"]}
+{"loan_id": "L004", "amount": 315000.0, "borrower": {"name": "Omar Diaz", "credit_score": 715}, "tags": ["refi"]}</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_json("data/loans.jsonl", lines=True)
+print(df[["loan_id", "amount", "tags"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id  amount             tags
+0    L001  250000     [first-time]
+1    L002  410000               []
+2    L003  780000  [jumbo, review]
+3    L004  315000           [refi]</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.json("data/loans.jsonl")      # JSON Lines is Spark's default
+df.select("loan_id", "amount", "tags").show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+--------+---------------+
+|loan_id|  amount|           tags|
++-------+--------+---------------+
+|   L001|250000.0|   [first-time]|
+|   L002|410000.0|             []|
+|   L003|780000.0|[jumbo, review]|
+|   L004|315000.0|         [refi]|
++-------+--------+---------------+</pre></div></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><p class="mb-0">JSON Lines is the big-data-friendly flavour of JSON: every line is a complete record, so files can be split across tasks, appended to, and streamed. Prefer it to one big JSON array.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="xml" class="mb-5"><h2 class="section-title">9. XML</h2><div class="file-window"><div class="out-title">Sample file: data/loans.xml</div><pre>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;loans&gt;
+  &lt;loan id="L001" state="MA"&gt;
+    &lt;applicant&gt;Ana Lee&lt;/applicant&gt;
+    &lt;amount currency="USD"&gt;250000&lt;/amount&gt;
+    &lt;rate&gt;6.25&lt;/rate&gt;
+  &lt;/loan&gt;
+  &lt;loan id="L002" state="TX"&gt;
+    &lt;applicant&gt;Raj Patel&lt;/applicant&gt;
+    &lt;amount currency="USD"&gt;410000&lt;/amount&gt;
+    &lt;rate&gt;6.75&lt;/rate&gt;
+  &lt;/loan&gt;
+  &lt;loan id="L003" state="CA"&gt;
+…</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_xml("data/loans.xml", xpath="//loan")
+print(df)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>     id state      applicant  amount  rate
+0  L001    MA        Ana Lee  250000  6.25
+1  L002    TX      Raj Patel  410000  6.75
+2  L003    CA  Mia Chen, Jr.  780000   NaN
+3  L004    NJ      Omar Diaz  315000  6.50</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.xml("data/loans.xml", rowTag="loan")
+df.printSchema()
+df.select("_id", "_state", "applicant", "amount._VALUE",
+          "amount._currency", "rate").show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>root
+ |-- _id: string (nullable = true)
+ |-- _state: string (nullable = true)
+ |-- amount: struct (nullable = true)
+ |    |-- _VALUE: long (nullable = true)
+ |    |-- _currency: string (nullable = true)
+ |-- applicant: string (nullable = true)
+ |-- rate: double (nullable = true)
+
++----+------+-------------+------+---------+----+
+| _id|_state|    applicant|_VALUE|_currency|rate|
++----+------+-------------+------+---------+----+
+|L001|    MA|      Ana Lee|250000|      USD|6.25|
+|L002|    TX|    Raj Patel|410000|      USD|6.75|
+|L003|    CA|Mia Chen, Jr.|780000|      USD|NULL|
+|L004|    NJ|    Omar Diaz|315000|      USD| 6.5|
++----+------+-------------+------+---------+----+</pre></div></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">pandas picks the repeating element with an XPath and turns attributes and child elements into columns, but drops attributes of child elements (<code>currency</code> is lost). Spark's reader (built in since Spark 4.0; before that the <code>spark-xml</code> package) uses <code>rowTag</code>, prefixes attributes with <code>_</code>, and keeps an element that has both text and attributes as a struct whose text is <code>_VALUE</code>. Missing elements (L003 has no rate) become NaN / null in both.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="excel" class="mb-5"><h2 class="section-title">10. Excel (.xlsx)</h2><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">sheets = pd.read_excel("data/loans.xlsx", sheet_name=None,
+                       dtype={"zip": "string"})
+print(list(sheets))
+print(sheets["Loans"][["loan_id", "zip", "amount"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>['Loans', 'States']
+  loan_id    zip  amount
+0    L001  02134  250000
+1    L002  75001  410000
+2    L003  94105  780000
+3    L004  07030  315000</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">import pyspark.pandas as ps
+psdf = ps.read_excel("data/loans.xlsx", sheet_name="States")
+sdf = psdf.to_spark()                 # a regular Spark DataFrame
+sdf.show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-----+---------+
+|state|   region|
++-----+---------+
+|   MA|Northeast|
+|   TX|    South|
+|   CA|     West|
+|   NJ|Northeast|
++-----+---------+</pre></div><p>Spark has no built-in Excel reader. <code>pyspark.pandas.read_excel</code> loads the file's bytes through Spark's <code>binaryFile</code> source and parses them with pandas (openpyxl) inside <code>mapInPandas</code> (see <code>pyspark/pandas/namespace.py</code>); third-party Spark data sources exist too. On Databricks, small workbooks are often read with pandas and converted with <code>spark.createDataFrame</code>.</p></div></div><div class="card shadow-sm accent-red mb-4"><div class="card-body"><p class="mb-0">Excel is for people, not pipelines: merged cells, header rows that aren't on row 1, dates stored as numbers and the 1,048,576-row limit all cause trouble. Use <code>skiprows=</code>, <code>header=</code> and <code>usecols=</code> in pandas to target the real table, and convert to Parquet as early as possible.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="parquet" class="mb-5"><h2 class="section-title">11. Parquet</h2><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_parquet("data/loans.parquet")
+print(df.dtypes)
+
+# read only 2 columns, only rows with amount &gt; 300000
+small = pd.read_parquet("data/loans.parquet",
+                        columns=["loan_id", "amount"],
+                        filters=[("amount", "&gt;", 300000)])
+print(small)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>loan_id       object
+applicant     object
+state         object
+zip           object
+amount       float64
+rate         float64
+opened        object
+approved        bool
+dtype: object
+  loan_id    amount
+0    L002  410000.0
+1    L003  780000.0
+2    L004  315000.0</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.parquet("data/loans.parquet")
+df.printSchema()
+big = df.filter(F.col("amount") &gt; 300000).select("loan_id", "amount")
+big.show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>root
+ |-- loan_id: string (nullable = true)
+ |-- applicant: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- amount: double (nullable = true)
+ |-- rate: double (nullable = true)
+ |-- opened: date (nullable = true)
+ |-- approved: boolean (nullable = true)
+
++-------+--------+
+|loan_id|  amount|
++-------+--------+
+|   L002|410000.0|
+|   L003|780000.0|
+|   L004|315000.0|
++-------+--------+</pre></div></div></div><div class="step-box"><div class="step-bar">11.1 <span class="step-title">— Proof of pushdown: what Spark actually asks the Parquet reader for</span></div><div class="step-body"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark — inspect the physical plan (same as big.explain())</span></div><pre><code class="language-python">import re
+plan = big._jdf.queryExecution().executedPlan().toString()
+print(re.search(r"FileScan parquet \[[^\]]*\]", plan).group())
+print(re.search(r"PushedFilters: \[[^\]]*\]", plan).group())
+print(re.search(r"ReadSchema: \S+", plan).group())</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>FileScan parquet [loan_id#326,amount#330]
+PushedFilters: [IsNotNull(amount), GreaterThan(amount,300000.0)]
+ReadSchema: struct&lt;loan_id:string,amount:double&gt;</pre></div><p class="mb-0">The filter was pushed into the scan (Parquet row groups whose min/max statistics rule them out are skipped) and only the two needed columns are read. Types (<code>date</code>, <code>boolean</code>, <code>double</code>) and the leading zero in <code>zip</code> survive because Parquet stores the schema.</p></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><p class="mb-0">Parquet is the default choice for analytics: typed, compressed (Snappy by default; ZSTD is common), columnar, and splittable by row group. In a data lake, folders such as <code>state=MA/</code> partition the data so Spark can skip whole folders (partition pruning).</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="orc" class="mb-5"><h2 class="section-title">12. ORC</h2><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_orc("data/loans.orc", columns=["loan_id", "opened", "approved"])
+print(df)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id      opened  approved
+0    L001  2026-01-15      True
+1    L002  2026-02-03      True
+2    L003  2026-02-20     False
+3    L004  2026-03-11      True</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.orc("data/loans.orc")
+df.select("loan_id", "opened", "approved").show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+----------+--------+
+|loan_id|    opened|approved|
++-------+----------+--------+
+|   L001|2026-01-15|    true|
+|   L002|2026-02-03|    true|
+|   L003|2026-02-20|   false|
+|   L004|2026-03-11|    true|
++-------+----------+--------+</pre></div></div></div><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">ORC is Parquet's columnar sibling from the Hive world, with built-in indexes and statistics per stripe. Both readers handle it like Parquet (pandas via PyArrow). New projects usually pick Parquet because more tools support it.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="avro" class="mb-5"><h2 class="section-title">13. Avro</h2><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">import fastavro
+with open("data/loans.avro", "rb") as f:
+    reader = fastavro.reader(f)
+    print(reader.writer_schema["fields"][5])   # the schema travels with the file
+    df = pd.DataFrame(list(reader))
+print(df[["loan_id", "rate", "opened"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>{'name': 'rate', 'type': ['null', 'double']}
+  loan_id  rate      opened
+0    L001  6.25  2026-01-15
+1    L002  6.75  2026-02-03
+2    L003   NaN  2026-02-20
+3    L004  6.50  2026-03-11</pre></div><p>pandas has no Avro reader; the usual route is <code>fastavro</code> (or <code>pyarrow</code> via other tools).</p></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">df = spark.read.format("avro").load("data/loans.avro")
+df.printSchema()
+df.select("loan_id", "rate", "opened").show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>root
+ |-- loan_id: string (nullable = true)
+ |-- applicant: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- amount: double (nullable = true)
+ |-- rate: double (nullable = true)
+ |-- opened: date (nullable = true)
+ |-- approved: boolean (nullable = true)
+
++-------+----+----------+
+|loan_id|rate|    opened|
++-------+----+----------+
+|   L001|6.25|2026-01-15|
+|   L002|6.75|2026-02-03|
+|   L003|NULL|2026-02-20|
+|   L004| 6.5|2026-03-11|
++-------+----+----------+</pre></div><p>Avro support is an Apache Spark module (<code>spark-avro</code>) that isn't on the classpath by default; it is added with <code>spark.jars.packages</code> (as this page did) or <code>--packages</code>. Databricks includes it.</p></div></div><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Avro is a row format with its schema embedded as JSON, which makes it ideal for messages: Kafka producers and consumers agree on schemas through a schema registry, and Avro's rules let a schema evolve (add a field with a default) without breaking old readers. Spark also offers <code>from_avro</code> / <code>to_avro</code> to decode Kafka message payloads.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="feather" class="mb-5"><h2 class="section-title">14. Arrow IPC / Feather</h2><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">df = pd.read_feather("data/loans.feather")
+print(df[["loan_id", "zip", "opened"]])
+print(df["opened"].dtype)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id    zip      opened
+0    L001  02134  2026-01-15
+1    L002  75001  2026-02-03
+2    L003  94105  2026-02-20
+3    L004  07030  2026-03-11
+object</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark</span></div><pre><code class="language-python">import pyarrow.feather as feather
+table = feather.read_table("data/loans.feather")    # a PyArrow Table
+df = spark.createDataFrame(table)                   # Arrow -&gt; Spark
+df.select("loan_id", "zip", "opened").show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+-----+----------+
+|loan_id|  zip|    opened|
++-------+-----+----------+
+|   L001|02134|2026-01-15|
+|   L002|75001|2026-02-03|
+|   L003|94105|2026-02-20|
+|   L004|07030|2026-03-11|
++-------+-----+----------+</pre></div><p>Spark has no Feather data source; small Arrow data is converted on the driver (<code>createDataFrame</code> accepts a PyArrow Table in Spark 4). For large data, write Parquet instead.</p></div></div><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Feather (Arrow IPC) is the Arrow in-memory layout written to disk, so reading it is nearly a memory copy. It is great for passing data between Python processes, R and tools on one machine, but it isn't designed as a long-term or data-lake format.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="delta" class="mb-5"><h2 class="section-title">15. Table Formats: Delta Lake and Iceberg</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p>Delta Lake and Apache Iceberg are <em>table formats</em>, not file formats: the data is still Parquet files, plus a transaction log (<code>_delta_log/</code> for Delta, metadata/manifest files for Iceberg) that records which files make up each version of the table. That log brings database features to the data lake: ACID writes, UPDATE / DELETE / MERGE, schema enforcement and time travel. Delta is the default table format on Databricks.</p><p class="mb-0">These examples need the Delta Lake libraries (built into Databricks), so they were not run for this page.</p></div></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas (via the deltalake package, no Spark needed)</span></div><pre><code class="language-python">from deltalake import DeltaTable
+
+dt = DeltaTable("s3://bucket/loans_delta")
+df = dt.to_pandas(columns=["loan_id", "amount"])
+old = DeltaTable("s3://bucket/loans_delta", version=3).to_pandas()</code></pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">PySpark on Databricks</span></div><pre><code class="language-python">df = spark.read.table("main.lending.loans")            # Unity Catalog table
+df = spark.read.format("delta").load("s3://bucket/loans_delta")
+old = (spark.read.format("delta")
+            .option("versionAsOf", 3).load("s3://bucket/loans_delta"))
+spark.sql("SELECT * FROM main.lending.loans TIMESTAMP AS OF '2026-12-01'")</code></pre></div></div></div><div class="card shadow-sm accent-red mb-4"><div class="card-body"><p class="mb-0">Never read a Delta table's folder with plain <code>spark.read.parquet</code> or <code>pd.read_parquet</code>: the folder also holds files from old versions and deleted rows, and only the log knows which files are current.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="gotchas" class="mb-5"><h2 class="section-title">16. Gotchas Common to Every Format</h2><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:22%">Gotcha</th><th style="width:22%">pandas</th><th style="width:30%">Spark</th><th style="width:26%">Fix</th></tr></thead><tbody><tr><td>Leading zeros lost (zip, account numbers)</td><td>Inferred as int</td><td>Inferred as int with inferSchema</td><td>Declare the column as string</td></tr><tr><td>Dates left as text</td><td>Unless parse_dates=</td><td>Inferred only with inferSchema (format must be ISO-like)</td><td>Declare types; give dateFormat / format=</td></tr><tr><td>Whole file in memory</td><td>Always (use chunksize= or usecols=)</td><td>Never — but toPandas() brings it all back</td><td>Filter and select early</td></tr><tr><td>Schema inference cost</td><td>Reads all rows anyway</td><td>Extra pass over the data; samplingRatio reduces it</td><td>Pass an explicit schema</td></tr><tr><td>Pretty-printed JSON</td><td>Fine</td><td>Needs multiLine=True; single task</td><td>Use JSON Lines</td></tr><tr><td>Gzip files</td><td>Fine</td><td>One task per file</td><td>Many files or Parquet</td></tr><tr><td>Many small files</td><td>Slow loop</td><td>Task overhead per file (the small-files problem)</td><td>Compact into files of ~128 MB–1 GB</td></tr><tr><td>Encoding</td><td>encoding='latin-1' etc.</td><td>option('encoding', …) for CSV / JSON / XML</td><td>Agree on UTF-8 at the source</td></tr><tr><td>Bad rows</td><td>on_bad_lines=</td><td>mode / columnNameOfCorruptRecord</td><td>Quarantine and count bad rows; don't silently drop</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="choosing" class="mb-5"><h2 class="section-title">17. Choosing a Format</h2><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:50%">If you need…</th><th style="width:50%">Choose</th></tr></thead><tbody><tr><td>Analytics on large data, in a lake or on Databricks</td><td><strong>Parquet</strong>, managed as <strong>Delta Lake</strong> (or Iceberg) tables</td></tr><tr><td>Updates, deletes, MERGE, time travel on lake data</td><td><strong>Delta Lake / Iceberg</strong></td></tr><tr><td>Streaming messages with evolving schemas (Kafka)</td><td><strong>Avro</strong> (or Protobuf) with a schema registry</td></tr><tr><td>Records arriving as events or API payloads</td><td><strong>JSON Lines</strong> on landing, then convert to Parquet</td></tr><tr><td>Exchange with business users or legacy systems</td><td><strong>CSV</strong> (agree on delimiter, quoting, encoding and types)</td></tr><tr><td>Mainframe / partner feeds</td><td>Read <strong>fixed-width / delimited</strong> with an explicit layout, then convert to Parquet</td></tr><tr><td>Fast hand-off between processes on one machine</td><td><strong>Arrow IPC / Feather</strong></td></tr><tr><td>A small table someone maintains by hand</td><td><strong>Excel</strong>, read once and convert</td></tr></tbody></table></div></div></div><div class="card shadow-sm accent-green mb-4"><div class="card-body"><p class="mb-0"><strong>The common pattern:</strong> land data in whatever format the source produces, validate and convert it once into Parquet / Delta with explicit types, and let every later step read the typed, columnar copy.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+</main>
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+  <a href="../index.html" class="text-white text-decoration-underline">Home</a> &middot;
+  <a href="SQL.html" class="text-white text-decoration-underline">SQL with pandas, pandas API on Spark and Spark SQL</a> &middot;
+  <a href="../contactus.html" class="text-white text-decoration-underline">Contact Us</a>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

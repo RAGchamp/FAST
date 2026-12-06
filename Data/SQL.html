@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL with pandas, the pandas API on Spark and Spark SQL</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{ --biz-blue:#0d6efd; --biz-blue-dark:#084298; --biz-yellow:#ffc107; --biz-red:#dc3545; --biz-green:#198754;
+         --biz-purple:#6f42c1; --nav-blue:#04264d; --nav-yellow:#ffd60a; }
+  body{ background:#f7f8fa; margin:0; }
+  .topnav{ position:sticky; top:0; z-index:1030; background:var(--nav-blue); color:var(--nav-yellow); padding:.9rem 1.5rem;
+           display:flex; justify-content:space-between; align-items:center; box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{ font-weight:600; font-size:1.05rem; color:var(--nav-yellow); letter-spacing:.15em; word-spacing:.6em; font-style:italic; }
+  @media (max-width:576px){ .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; } }
+  section[id]{ scroll-margin-top:84px; } html{ scroll-behavior:smooth; }
+  .hero{ background:linear-gradient(120deg, var(--biz-blue-dark) 0%, var(--biz-blue) 55%, #3d8bfd 100%); color:#fff; }
+  .hero code{ color:#fff; background:rgba(255,255,255,.15); }
+  .accent-blue{ border-left:5px solid var(--biz-blue); } .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); } .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+  .accent-purple{ border-left:5px solid var(--biz-purple); }
+  .section-title{ display:inline-flex; align-items:center; gap:.6rem; padding-bottom:.4rem; border-bottom:3px solid var(--biz-blue); margin-bottom:1.25rem; }
+  .toc-num{ display:inline-flex; align-items:center; justify-content:center; width:1.8rem; height:1.8rem; border-radius:50%;
+            background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem; margin-right:.5rem; flex:none; }
+  .toc-list a{ text-decoration:none; color:#212529; } .toc-list a:hover{ color:var(--biz-blue); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; } .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{ background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem; display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif; }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+  .step-box{ background:#e9ecef; border-radius:.5rem; overflow:hidden; margin:0 0 1.25rem; box-shadow:0 .15rem .5rem rgba(0,0,0,.12); }
+  .step-box .step-bar{ background:var(--nav-blue); color:#5BF527; font-weight:700; padding:.5rem 1.1rem; font-size:.95rem; letter-spacing:.02em; }
+  .step-box .step-body{ padding:1rem 1.25rem; } .step-box .step-body p:last-child{ margin-bottom:0; }
+  .step-box .step-file{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.8rem; margin-bottom:.7rem; }
+  .step-box .step-file mark{ background:var(--biz-yellow); color:#2b2b2b; padding:.15rem .5rem; border-radius:.25rem; font-weight:600; }
+  .step-box .step-file .arrow{ color:#6c757d; margin:0 .3rem; font-family:'Segoe UI',Roboto,sans-serif; }
+  .size-table .bar{ height:.75rem; background:linear-gradient(90deg, var(--biz-blue), #6ea8fe); border-radius:.25rem; min-width:2px; }
+  .filter-panel{ background:#e7f1ff; border:2px solid #084298; border-radius:.5rem; padding:.9rem 1rem; }
+  .type-dot{ display:inline-block; width:.7rem; height:.7rem; border-radius:50%; margin-right:.35rem; vertical-align:baseline; }
+  .file-table{ font-size:.85rem; } .file-table thead th{ position:sticky; top:72px; z-index:2; cursor:pointer; white-space:nowrap; }
+  .file-table td.path{ font-family:'Fira Code',Consolas,monospace; font-size:.78rem; overflow-wrap:anywhere; }
+  .file-table td.desc{ overflow-wrap:anywhere; }
+  .type-badge{ display:inline-block; padding:.1rem .45rem; border-radius:.3rem; color:#fff; font-size:.72rem; font-weight:600; white-space:nowrap; }
+  footer{ background:var(--nav-blue); } footer a{ color:#fff; }
+</style>
+<style>
+  .out-window{ background:#f8f9fa; border:1px solid #ced4da; border-radius:.5rem; margin:-.75rem 0 1.5rem; overflow:hidden; }
+  .out-window .out-title{ background:#d1e7dd; color:#0f5132; font-size:.78rem; font-weight:700; padding:.3rem .9rem; letter-spacing:.03em; }
+  .out-window pre{ margin:0; padding:.75rem 1rem; font-size:.8rem; color:#212529; white-space:pre; overflow-x:auto; }
+  .file-window{ background:#fffdf3; border:1px solid #e0c97a; border-radius:.5rem; margin:1rem 0 1.25rem; overflow:hidden; }
+  .file-window .out-title{ background:#fff3cd; color:#664d03; font-size:.78rem; font-weight:700; padding:.3rem .9rem; }
+  .file-window pre{ margin:0; padding:.75rem 1rem; font-size:.8rem; white-space:pre; overflow-x:auto; }
+  .tool-pill{ display:inline-block; font-size:.72rem; font-weight:700; padding:.12rem .5rem; border-radius:.3rem; color:#fff; margin-right:.35rem; }
+  .pill-pandas{ background:#150458; } .pill-spark{ background:#e25a1c; } .pill-ps{ background:#6f42c1; } .pill-snow{ background:#29b5e8; }
+  .table td code, .table th code{ overflow-wrap:anywhere; }
+  .yes{ color:#198754; font-weight:700; } .no{ color:#dc3545; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="topnav">
+  <a class="brand" href="../index.html" title="Back to home"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></a>
+  <div class="tagline">SQL ACROSS PANDAS AND SPARK</div>
+</div>
+<header class="hero py-5">
+  <div class="container"><div class="row align-items-center"><div class="col-lg-9">
+    <span class="badge rounded-pill bg-warning text-dark mb-3">SQL · pandas · pandas API on Spark · Spark SQL · Snowflake</span>
+    <h1 class="display-6 fw-bold">SQL with pandas, the pandas API on Spark and Spark SQL</h1>
+    <p class="lead mb-0">The major SQL commands — SELECT, WHERE, GROUP BY, JOINs, set operations, CTEs, window functions, NULL handling, string and date functions, and CREATE / UPDATE / DELETE / MERGE — written three ways, with the real output of each. Then where Spark SQL departs from ANSI SQL, how Databricks SQL differs from Snowflake SQL, and which dialect to use when a Databricks job works with Snowflake.</p>
+    <p class="mt-3 mb-0"><span class="badge bg-light text-dark fs-6 fw-semibold">Verified Dec-6-2026</span> <span class="ms-2">Examples run with pandas 2.3.3, PySpark 4.3.0 and DuckDB 2.0.1; Snowflake examples are illustrative.</span></p>
+  </div></div></div>
+</header>
+<main class="container my-5">
+  <div class="mb-5"><div class="card border-0 shadow-sm"><div class="card-body py-3"><div class="row g-2 small text-center text-md-start">
+    <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-blue);"></span>Blue — explanation</div>
+    <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-green);"></span>Green — tip / verified by running</div>
+    <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-yellow);"></span>Yellow — nuance to watch</div>
+    <div class="col-6 col-md-3"><span class="color-key-dot" style="background:var(--biz-red);"></span>Red — pitfall / anti-pattern</div>
+  </div></div></div></div>
+<section id="toc" class="mb-5"><h2 class="section-title">Table of Contents</h2><div class="card shadow-sm"><div class="card-body"><div class="row toc-list"><div class="col-md-6"><div class="toc-item"><span class="toc-num">0</span><a href="#overview">Overview</a></div><div class="toc-item"><span class="toc-num">1</span><a href="#data">The Sample Tables</a></div><div class="toc-item"><span class="toc-num">2</span><a href="#sql-on-pandas">Running Real SQL over pandas</a></div><div class="toc-item"><span class="toc-num">3</span><a href="#select">SELECT, WHERE, ORDER BY, LIMIT</a></div><div class="toc-item"><span class="toc-num">4</span><a href="#computed">Computed Columns, CASE, DISTINCT</a></div><div class="toc-item"><span class="toc-num">5</span><a href="#groupby">GROUP BY and HAVING</a></div><div class="toc-item"><span class="toc-num">6</span><a href="#joins">JOINs</a></div><div class="toc-item"><span class="toc-num">7</span><a href="#setops">UNION, INTERSECT, EXCEPT</a></div><div class="toc-item"><span class="toc-num">8</span><a href="#cte">Subqueries and CTEs</a></div></div><div class="col-md-6"><div class="toc-item"><span class="toc-num">9</span><a href="#window">Window Functions</a></div><div class="toc-item"><span class="toc-num">10</span><a href="#nulls">NULL Handling</a></div><div class="toc-item"><span class="toc-num">11</span><a href="#functions">String and Date Functions</a></div><div class="toc-item"><span class="toc-num">12</span><a href="#ddl">CREATE, INSERT, UPDATE, DELETE, MERGE</a></div><div class="toc-item"><span class="toc-num">13</span><a href="#ansi">Where Spark SQL Differs from ANSI</a></div><div class="toc-item"><span class="toc-num">14</span><a href="#snowflake-dialect">Databricks SQL vs Snowflake SQL</a></div><div class="toc-item"><span class="toc-num">15</span><a href="#databricks-snowflake">Databricks Job + Snowflake: Which SQL?</a></div><div class="toc-item"><span class="toc-num">16</span><a href="#cheatsheet">Cheat Sheet</a></div></div></div></div></div></section>
+<section id="overview" class="mb-5"><h2 class="section-title">0. Overview: Three Ways to Ask the Same Question</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p>This page walks through the major SQL commands and shows each one three ways:</p><ul><li><strong>Spark SQL</strong> — real SQL text run by Spark's engine with <code>spark.sql("…")</code> (the same dialect Databricks SQL is built on).</li><li><strong>Regular pandas</strong> — pandas has <em>no SQL engine</em>, so each SQL command has a method equivalent (<code>merge</code> for JOIN, <code>groupby</code> for GROUP BY …). To run actual SQL text over pandas DataFrames you use another engine such as DuckDB or SQLite (section 2).</li><li><strong>pandas API on Spark</strong> (<code>pyspark.pandas</code>) — the pandas method style running on Spark, plus <code>ps.sql()</code> to run Spark SQL over pandas-on-Spark DataFrames.</li></ul><p>It then covers where Spark SQL differs from ANSI standard SQL, how Databricks SQL and Snowflake SQL differ, and which dialect to write when a Databricks job works with Snowflake.</p><p class="mb-0">Every pandas, pandas-on-Spark and Spark SQL example was run while the page was built (pandas 2.3.3, PySpark 4.3.0, DuckDB 2.0.1); the green boxes are the real output. Snowflake examples were not run.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="data" class="mb-5"><h2 class="section-title">1. The Sample Tables</h2><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Setup used by every example (Python)</span></div><pre><code class="language-python">import pandas as pd
+import pyspark.pandas as ps
+
+loans = pd.DataFrame({
+    "loan_id":   ["L001", "L002", "L003", "L004", "L005", "L006"],
+    "branch_id": [10, 20, 10, 30, 20, 99],
+    "state":     ["MA", "TX", "MA", "CA", "TX", "NJ"],
+    "amount":    [250000, 410000, 180000, 780000, 395000, 315000],
+    "rate":      [6.25, 6.75, None, 7.10, 6.50, 6.40],
+    "opened":    pd.to_datetime(["2026-01-15", "2026-02-03", "2026-02-20",
+                                 "2026-03-11", "2026-03-28", "2026-04-02"]),
+    "status":    ["approved", "approved", "review", "declined", "approved", "review"],
+})
+branches = pd.DataFrame({
+    "branch_id": [10, 20, 30, 40],
+    "city":      ["Boston", "Dallas", "San Jose", "Denver"],
+})
+
+# the same data three ways
+ploans, pbranches = ps.from_pandas(loans), ps.from_pandas(branches)       # pandas API on Spark
+spark.createDataFrame(loans).createOrReplaceTempView("loans")              # Spark SQL tables
+spark.createDataFrame(branches).createOrReplaceTempView("branches")</code></pre></div><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL — the two tables</span></div><pre><code class="language-python">spark.sql("SELECT * FROM loans").show()
+spark.sql("SELECT * FROM branches").show()</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>+-------+---------+-----+------+----+-------------------+--------+
+|loan_id|branch_id|state|amount|rate|             opened|  status|
++-------+---------+-----+------+----+-------------------+--------+
+|   L001|       10|   MA|250000|6.25|2026-01-15 00:00:00|approved|
+|   L002|       20|   TX|410000|6.75|2026-02-03 00:00:00|approved|
+|   L003|       10|   MA|180000|NULL|2026-02-20 00:00:00|  review|
+|   L004|       30|   CA|780000| 7.1|2026-03-11 00:00:00|declined|
+|   L005|       20|   TX|395000| 6.5|2026-03-28 00:00:00|approved|
+|   L006|       99|   NJ|315000| 6.4|2026-04-02 00:00:00|  review|
++-------+---------+-----+------+----+-------------------+--------+
+
++---------+--------+
+|branch_id|    city|
++---------+--------+
+|       10|  Boston|
+|       20|  Dallas|
+|       30|San Jose|
+|       40|  Denver|
++---------+--------+</pre></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">Two details are deliberate: loan <code>L003</code> has no rate (NULL), and loan <code>L006</code> points to branch 99, which doesn't exist, while branch 40 (Denver) has no loans. They make the NULL and JOIN differences visible.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="sql-on-pandas" class="mb-5"><h2 class="section-title">2. Running Real SQL over pandas DataFrames</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Because pandas can't parse SQL, "SQL with pandas" means handing the SQL to an engine that can. DuckDB reads pandas DataFrames in place (by variable name) and returns a pandas DataFrame; SQLite needs the data copied in first with <code>to_sql</code>. <code>df.query()</code> looks like SQL but only accepts a pandas boolean expression.</p></div></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas + DuckDB</span></div><pre><code class="language-python">import duckdb
+result = duckdb.sql('''
+    SELECT state, COUNT(*) AS n, SUM(amount) AS total
+    FROM loans                -- the pandas DataFrame named loans
+    GROUP BY state ORDER BY total DESC
+''').df()
+print(result)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  state  n     total
+0    TX  2  805000.0
+1    CA  1  780000.0
+2    MA  2  430000.0
+3    NJ  1  315000.0</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas + SQLite</span></div><pre><code class="language-python">import sqlite3
+con = sqlite3.connect(":memory:")
+loans.to_sql("loans", con, index=False)     # copy into SQLite
+result = pd.read_sql_query(
+    "SELECT state, COUNT(*) AS n FROM loans "
+    "WHERE amount &gt; ? GROUP BY state", con, params=(300000,))
+print(result)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  state  n
+0    CA  1
+1    NJ  1
+2    TX  2</pre></div></div></div><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas — df.query() is a filter expression, not SQL</span></div><pre><code class="language-python">print(loans.query("amount &gt; 300000 and state == 'TX'")[["loan_id", "amount"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id  amount
+1    L002  410000
+4    L005  395000</pre></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="select" class="mb-5"><h2 class="section-title">3. SELECT, WHERE, ORDER BY, LIMIT</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT loan_id, state, amount
+FROM loans
+WHERE amount &gt; 300000 AND state IN ('TX', 'CA', 'NJ')
+ORDER BY amount DESC
+LIMIT 3</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+-----+------+
+|loan_id|state|amount|
++-------+-----+------+
+|   L004|   CA|780000|
+|   L002|   TX|410000|
+|   L005|   TX|395000|
++-------+-----+------+</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">out = (loans.loc[(loans.amount &gt; 300000) &amp; loans.state.isin(["TX", "CA", "NJ"]),
+                 ["loan_id", "state", "amount"]]
+            .sort_values("amount", ascending=False)
+            .head(3))
+print(out)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id state  amount
+3    L004    CA  780000
+1    L002    TX  410000
+4    L005    TX  395000</pre></div><p>Note the index (3, 1, 4): pandas keeps the original row labels.</p></div><div class="col-xl-6"><span class="tool-pill pill-ps">pandas API on Spark</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas API on Spark (pyspark.pandas)</span></div><pre><code class="language-python">out = (ploans[(ploans.amount &gt; 300000) &amp; ploans.state.isin(["TX", "CA", "NJ"])]
+             [["loan_id", "state", "amount"]]
+             .sort_values("amount", ascending=False)
+             .head(3))
+print(out)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id state  amount
+3    L004    CA  780000
+1    L002    TX  410000
+4    L005    TX  395000</pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="computed" class="mb-5"><h2 class="section-title">4. Computed Columns, CASE WHEN and DISTINCT</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT loan_id,
+       amount / 1000 AS amount_k,
+       CASE WHEN amount &gt;= 400000 THEN 'jumbo'
+            WHEN amount &gt;= 250000 THEN 'standard'
+            ELSE 'small' END AS size_band
+FROM loans
+ORDER BY loan_id</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+--------+---------+
+|loan_id|amount_k|size_band|
++-------+--------+---------+
+|   L001|   250.0| standard|
+|   L002|   410.0|    jumbo|
+|   L003|   180.0|    small|
+|   L004|   780.0|    jumbo|
+|   L005|   395.0| standard|
+|   L006|   315.0| standard|
++-------+--------+---------+</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">out = loans.assign(
+    amount_k=loans.amount / 1000,
+    size_band=np.select([loans.amount &gt;= 400000, loans.amount &gt;= 250000],
+                        ["jumbo", "standard"], default="small"))
+print(out[["loan_id", "amount_k", "size_band"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id  amount_k size_band
+0    L001     250.0  standard
+1    L002     410.0     jumbo
+2    L003     180.0     small
+3    L004     780.0     jumbo
+4    L005     395.0  standard
+5    L006     315.0  standard</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-ps">pandas API on Spark</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas API on Spark (pyspark.pandas)</span></div><pre><code class="language-python">out = ploans.assign(amount_k=ploans.amount / 1000)
+out["size_band"] = "small"
+out.loc[out.amount &gt;= 250000, "size_band"] = "standard"
+out.loc[out.amount &gt;= 400000, "size_band"] = "jumbo"
+print(out[["loan_id", "amount_k", "size_band"]].sort_values("loan_id"))</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id  amount_k size_band
+0    L001     250.0  standard
+1    L002     410.0     jumbo
+2    L003     180.0     small
+3    L004     780.0     jumbo
+4    L005     395.0  standard
+5    L006     315.0  standard</pre></div><p>pandas-on-Spark has no <code>np.select</code> over distributed data; chained <code>.loc</code> assignments (or <code>ps.sql</code> with CASE) do the job. Rows aren't guaranteed to come back in order, so sort explicitly.</p></div></div><div class="step-box"><div class="step-bar">4.1 <span class="step-title">— DISTINCT</span></div><div class="step-body"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT DISTINCT state, status FROM loans ORDER BY state, status</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-----+--------+
+|state|  status|
++-----+--------+
+|   CA|declined|
+|   MA|approved|
+|   MA|  review|
+|   NJ|  review|
+|   TX|approved|
++-----+--------+</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">print(loans[["state", "status"]].drop_duplicates().sort_values(["state", "status"]))</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  state    status
+3    CA  declined
+0    MA  approved
+2    MA    review
+5    NJ    review
+1    TX  approved</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-ps">pandas API on Spark</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas API on Spark (pyspark.pandas)</span></div><pre><code class="language-python">print(ploans[["state", "status"]].drop_duplicates().sort_values(["state", "status"]))</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  state    status
+3    CA  declined
+0    MA  approved
+2    MA    review
+5    NJ    review
+1    TX  approved</pre></div></div></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="groupby" class="mb-5"><h2 class="section-title">5. GROUP BY, Aggregates and HAVING</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT state,
+       COUNT(*)              AS n_loans,
+       SUM(amount)           AS total,
+       ROUND(AVG(rate), 3)   AS avg_rate
+FROM loans
+GROUP BY state
+HAVING COUNT(*) &gt;= 2
+ORDER BY total DESC</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-----+-------+------+--------+
+|state|n_loans| total|avg_rate|
++-----+-------+------+--------+
+|   TX|      2|805000|   6.625|
+|   MA|      2|430000|    6.25|
++-----+-------+------+--------+</pre></div><p>MA's average rate is 6.25, not 3.125: AVG ignores the NULL rate of L003. pandas <code>mean</code> skips NaN the same way.</p><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">g = (loans.groupby("state")
+          .agg(n_loans=("loan_id", "size"),
+               total=("amount", "sum"),
+               avg_rate=("rate", "mean"))
+          .round({"avg_rate": 3}))
+out = g[g.n_loans &gt;= 2].sort_values("total", ascending=False)   # HAVING
+print(out)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>       n_loans   total  avg_rate
+state                           
+TX           2  805000     6.625
+MA           2  430000     6.250</pre></div><p>pandas has no HAVING — filter the grouped result. The group key becomes the index.</p></div><div class="col-xl-6"><span class="tool-pill pill-ps">pandas API on Spark</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas API on Spark (pyspark.pandas)</span></div><pre><code class="language-python">g = (ploans.groupby("state")
+           .agg(n_loans=("loan_id", "count"),
+                total=("amount", "sum"),
+                avg_rate=("rate", "mean")))
+print(g[g.n_loans &gt;= 2].sort_values("total", ascending=False))</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>       n_loans   total  avg_rate
+state                           
+TX           2  805000     6.625
+MA           2  430000     6.250</pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="joins" class="mb-5"><h2 class="section-title">6. JOINs</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT l.loan_id, l.branch_id, b.city
+FROM loans l
+LEFT JOIN branches b ON l.branch_id = b.branch_id
+ORDER BY l.loan_id</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+---------+--------+
+|loan_id|branch_id|    city|
++-------+---------+--------+
+|   L001|       10|  Boston|
+|   L002|       20|  Dallas|
+|   L003|       10|  Boston|
+|   L004|       30|San Jose|
+|   L005|       20|  Dallas|
+|   L006|       99|    NULL|
++-------+---------+--------+</pre></div><p>L006 keeps its row with a NULL city (branch 99 doesn't exist).</p><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">out = loans.merge(branches, on="branch_id", how="left")
+print(out[["loan_id", "branch_id", "city"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id  branch_id      city
+0    L001         10    Boston
+1    L002         20    Dallas
+2    L003         10    Boston
+3    L004         30  San Jose
+4    L005         20    Dallas
+5    L006         99       NaN</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-ps">pandas API on Spark</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas API on Spark (pyspark.pandas)</span></div><pre><code class="language-python">out = ploans.merge(pbranches, on="branch_id", how="left")
+print(out[["loan_id", "branch_id", "city"]].sort_values("loan_id"))</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id  branch_id      city
+0    L001         10    Boston
+1    L002         20    Dallas
+2    L003         10    Boston
+3    L004         30  San Jose
+4    L005         20    Dallas
+5    L006         99      None</pre></div></div></div><div class="step-box"><div class="step-bar">6.1 <span class="step-title">— Other join types</span></div><div class="step-body"><div class="table-responsive mb-3 bg-white"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:30%">SQL</th><th style="width:40%">pandas / pandas API on Spark</th><th style="width:30%">What it keeps</th></tr></thead><tbody><tr><td><code>INNER JOIN</code></td><td><code>merge(how='inner')</code></td><td>Only matching rows</td></tr><tr><td><code>LEFT / RIGHT JOIN</code></td><td><code>merge(how='left' | 'right')</code></td><td>All rows of one side</td></tr><tr><td><code>FULL OUTER JOIN</code></td><td><code>merge(how='outer')</code></td><td>All rows of both sides</td></tr><tr><td><code>CROSS JOIN</code></td><td><code>merge(how='cross')</code></td><td>Every combination</td></tr><tr><td><code>LEFT SEMI JOIN</code> (Spark)</td><td><code>df[df.key.isin(other.key)]</code></td><td>Left rows that have a match, left columns only</td></tr><tr><td><code>LEFT ANTI JOIN</code> (Spark)</td><td><code>df[~df.key.isin(other.key)]</code></td><td>Left rows with no match</td></tr></tbody></table></div><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT b.branch_id, b.city, COUNT(l.loan_id) AS n_loans
+FROM branches b
+FULL OUTER JOIN loans l ON l.branch_id = b.branch_id
+GROUP BY b.branch_id, b.city
+ORDER BY b.branch_id NULLS LAST</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+---------+--------+-------+
+|branch_id|    city|n_loans|
++---------+--------+-------+
+|       10|  Boston|      2|
+|       20|  Dallas|      2|
+|       30|San Jose|      1|
+|       40|  Denver|      0|
+|     NULL|    NULL|      1|
++---------+--------+-------+</pre></div><p>Denver (40) shows 0 loans, and the orphan loan appears under a NULL branch.</p><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT * FROM branches b
+LEFT ANTI JOIN loans l ON l.branch_id = b.branch_id</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+---------+------+
+|branch_id|  city|
++---------+------+
+|       40|Denver|
++---------+------+</pre></div><p>Branches with no loans. LEFT SEMI / LEFT ANTI are Spark extensions; in ANSI SQL you'd write <code>WHERE NOT EXISTS (…)</code>, which Spark also supports.</p><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas — anti join</span></div><pre><code class="language-python">print(branches[~branches.branch_id.isin(loans.branch_id)])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>   branch_id    city
+3         40  Denver</pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="setops" class="mb-5"><h2 class="section-title">7. UNION, INTERSECT and EXCEPT</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT state FROM loans WHERE amount &gt; 380000
+UNION ALL
+SELECT state FROM loans WHERE status = 'review'</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-----+
+|state|
++-----+
+|   TX|
+|   CA|
+|   TX|
+|   MA|
+|   NJ|
++-----+</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">a = loans.loc[loans.amount &gt; 380000, ["state"]]
+b = loans.loc[loans.status == "review", ["state"]]
+print(pd.concat([a, b], ignore_index=True))              # UNION ALL
+print(pd.concat([a, b]).drop_duplicates().state.tolist()) # UNION</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  state
+0    TX
+1    CA
+2    TX
+3    MA
+4    NJ
+['TX', 'CA', 'MA', 'NJ']</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-ps">pandas API on Spark</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas API on Spark (pyspark.pandas)</span></div><pre><code class="language-python">a = ploans.loc[ploans.amount &gt; 380000, ["state"]]
+b = ploans.loc[ploans.status == "review", ["state"]]
+print(ps.concat([a, b], ignore_index=True).sort_values("state"))</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  state
+1    CA
+3    MA
+4    NJ
+0    TX
+2    TX</pre></div></div></div><div class="step-box"><div class="step-bar">7.1 <span class="step-title">— UNION, INTERSECT, EXCEPT</span></div><div class="step-body"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT 'union'     AS op, COUNT(*) AS n FROM (SELECT state FROM loans WHERE amount &gt; 380000
+                                             UNION     SELECT state FROM loans WHERE status = 'review')
+UNION ALL
+SELECT 'intersect', COUNT(*) FROM (SELECT state FROM loans WHERE amount &gt; 380000
+                                   INTERSECT SELECT state FROM loans WHERE status = 'review')
+UNION ALL
+SELECT 'except',    COUNT(*) FROM (SELECT state FROM loans WHERE amount &gt; 380000
+                                   EXCEPT    SELECT state FROM loans WHERE status = 'review')</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+---------+---+
+|       op|  n|
++---------+---+
+|    union|  4|
+|intersect|  0|
+|   except|  2|
++---------+---+</pre></div><p class="mb-0">pandas equivalents: UNION = <code>concat</code> + <code>drop_duplicates</code>; INTERSECT = <code>merge(how='inner')</code> on all columns; EXCEPT = <code>merge(how='left', indicator=True)</code> and keep <code>_merge == 'left_only'</code>. Spark also accepts <code>MINUS</code> for EXCEPT.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="cte" class="mb-5"><h2 class="section-title">8. Subqueries and CTEs (WITH)</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">WITH state_avg AS (
+    SELECT state, AVG(amount) AS avg_amount FROM loans GROUP BY state
+)
+SELECT l.loan_id, l.state, l.amount, ROUND(s.avg_amount) AS state_avg
+FROM loans l JOIN state_avg s ON l.state = s.state
+WHERE l.amount &gt; (SELECT AVG(amount) FROM loans)
+ORDER BY l.amount DESC</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+-----+------+---------+
+|loan_id|state|amount|state_avg|
++-------+-----+------+---------+
+|   L004|   CA|780000| 780000.0|
+|   L002|   TX|410000| 402500.0|
+|   L005|   TX|395000| 402500.0|
++-------+-----+------+---------+</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">state_avg = loans.groupby("state", as_index=False).amount.mean() \
+                 .rename(columns={"amount": "state_avg"})
+overall = loans.amount.mean()                       # the scalar subquery
+out = (loans[loans.amount &gt; overall]
+       .merge(state_avg, on="state")
+       .sort_values("amount", ascending=False))
+print(out[["loan_id", "state", "amount", "state_avg"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id state  amount  state_avg
+1    L004    CA  780000   780000.0
+0    L002    TX  410000   402500.0
+2    L005    TX  395000   402500.0</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-ps">pandas API on Spark</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas API on Spark (pyspark.pandas)</span></div><pre><code class="language-python">out = ps.sql('''
+    WITH state_avg AS (
+        SELECT state, AVG(amount) AS avg_amount FROM {l} GROUP BY state)
+    SELECT l.loan_id, l.amount, s.avg_amount
+    FROM {l} l JOIN state_avg s ON l.state = s.state
+    WHERE l.amount &gt; (SELECT AVG(amount) FROM {l})
+    ORDER BY l.amount DESC''', l=ploans)
+print(out)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id  amount  avg_amount
+0    L004  780000    780000.0
+1    L002  410000    402500.0
+2    L005  395000    402500.0</pre></div><p><code>ps.sql</code> runs Spark SQL over pandas-on-Spark DataFrames passed in as <code>{name}</code>, and returns one.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="window" class="mb-5"><h2 class="section-title">9. Window Functions</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT loan_id, state, amount,
+       ROW_NUMBER() OVER (PARTITION BY state ORDER BY amount DESC) AS rn,
+       SUM(amount)  OVER (ORDER BY opened)                         AS running_total,
+       LAG(amount)  OVER (ORDER BY opened)                         AS prev_amount
+FROM loans
+ORDER BY opened</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+-----+------+---+-------------+-----------+
+|loan_id|state|amount| rn|running_total|prev_amount|
++-------+-----+------+---+-------------+-----------+
+|   L001|   MA|250000|  1|       250000|       NULL|
+|   L002|   TX|410000|  1|       660000|     250000|
+|   L003|   MA|180000|  2|       840000|     410000|
+|   L004|   CA|780000|  1|      1620000|     180000|
+|   L005|   TX|395000|  2|      2015000|     780000|
+|   L006|   NJ|315000|  1|      2330000|     395000|
++-------+-----+------+---+-------------+-----------+</pre></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">d = loans.sort_values("opened").copy()
+d["rn"] = (d.groupby("state")["amount"]
+            .rank(method="first", ascending=False).astype(int))
+d["running_total"] = d["amount"].cumsum()
+d["prev_amount"] = d["amount"].shift(1)
+print(d[["loan_id", "state", "amount", "rn", "running_total", "prev_amount"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id state  amount  rn  running_total  prev_amount
+0    L001    MA  250000   1         250000          NaN
+1    L002    TX  410000   1         660000     250000.0
+2    L003    MA  180000   2         840000     410000.0
+3    L004    CA  780000   1        1620000     180000.0
+4    L005    TX  395000   2        2015000     780000.0
+5    L006    NJ  315000   1        2330000     395000.0</pre></div></div><div class="col-xl-6"><span class="tool-pill pill-ps">pandas API on Spark</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas API on Spark (pyspark.pandas)</span></div><pre><code class="language-python">d = ploans.sort_values("opened")
+d["rn"] = (d.groupby("state")["amount"]
+           .rank(method="first", ascending=False).astype(int))
+d["running_total"] = d["amount"].cumsum()
+d["prev_amount"] = d["amount"].shift(1)
+print(d[["loan_id", "state", "amount", "rn", "running_total", "prev_amount"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id state  amount  rn  running_total  prev_amount
+0    L001    MA  250000   1         250000          NaN
+1    L002    TX  410000   1         660000     250000.0
+2    L003    MA  180000   2         840000     410000.0
+3    L004    CA  780000   1        1620000     180000.0
+4    L005    TX  395000   2        2015000     780000.0
+5    L006    NJ  315000   1        2330000     395000.0</pre></div><p><code>cumsum</code> and <code>shift</code> without a group move all rows into one partition in Spark — fine here, slow on big data. Window functions with <code>PARTITION BY</code> scale; whole-table running totals don't.</p></div></div><div class="step-box"><div class="step-bar">9.1 <span class="step-title">— Top-N per group with QUALIFY</span></div><div class="step-body"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT loan_id, state, amount
+FROM loans
+QUALIFY ROW_NUMBER() OVER (PARTITION BY state ORDER BY amount DESC) = 1
+ORDER BY state</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+-----+------+
+|loan_id|state|amount|
++-------+-----+------+
+|   L004|   CA|780000|
+|   L001|   MA|250000|
+|   L006|   NJ|315000|
+|   L002|   TX|410000|
++-------+-----+------+</pre></div><p>QUALIFY filters on a window function without a subquery. It isn't ANSI SQL, but Spark, Databricks and Snowflake all support it.</p><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas — top 1 per state</span></div><pre><code class="language-python">top = loans.sort_values("amount", ascending=False).groupby("state").head(1)
+print(top.sort_values("state")[["loan_id", "state", "amount"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id state  amount
+3    L004    CA  780000
+0    L001    MA  250000
+5    L006    NJ  315000
+1    L002    TX  410000</pre></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="nulls" class="mb-5"><h2 class="section-title">10. NULL Handling</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT COUNT(*) AS all_rows, COUNT(rate) AS rows_with_rate,
+       AVG(rate) AS avg_rate, SUM(CASE WHEN rate IS NULL THEN 1 ELSE 0 END) AS null_rates,
+       MAX(COALESCE(rate, 0)) AS max_rate
+FROM loans</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+--------+--------------+--------+----------+--------+
+|all_rows|rows_with_rate|avg_rate|null_rates|max_rate|
++--------+--------------+--------+----------+--------+
+|       6|             5|     6.6|         1|     7.1|
++--------+--------------+--------+----------+--------+</pre></div><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT loan_id, rate FROM loans ORDER BY rate LIMIT 3</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+----+
+|loan_id|rate|
++-------+----+
+|   L003|NULL|
+|   L001|6.25|
+|   L006| 6.4|
++-------+----+</pre></div><p>Ascending order puts NULL <strong>first</strong> in Spark (and Databricks); write <code>NULLS LAST</code> to change it.</p><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas — the same questions</span></div><pre><code class="language-python">print(len(loans), loans.rate.count(), round(loans.rate.mean(), 4), loans.rate.isna().sum())
+print(loans.sort_values("rate").head(3)[["loan_id", "rate"]])   # NaN goes LAST
+print(loans.rate.fillna(0).max())</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>6 5 6.6 1
+  loan_id  rate
+0    L001  6.25
+5    L006  6.40
+4    L005  6.50
+7.1</pre></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><h5>NULL vs NaN</h5><ul class="mb-0"><li>pandas sorts NaN <strong>last</strong> by default (<code>na_position='last'</code>); Spark sorts NULL <strong>first</strong> in ascending order. The same top-3 query can return different rows.</li><li><code>NULL = NULL</code> is not true in SQL (it is NULL); use <code>IS NULL</code>, or Spark's null-safe <code>&lt;=&gt;</code> / ANSI <code>IS NOT DISTINCT FROM</code>. In pandas, <code>NaN == NaN</code> is False too, but <code>merge</code> <em>does</em> match NaN keys with each other — SQL joins never match NULL keys.</li><li>In SQL, NULL and NaN are different: a DOUBLE column can hold both. pandas uses NaN (or pd.NA) for missing.</li></ul></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="functions" class="mb-5"><h2 class="section-title">11. String and Date Functions</h2><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT loan_id,
+       UPPER(status)                                 AS status_uc,
+       state || '-' || loan_id                       AS code,
+       SUBSTRING(loan_id, 2, 3)                      AS num,
+       DATE_TRUNC('MONTH', opened)                   AS month,
+       DATEDIFF(DATE'2026-12-31', opened)            AS days_to_year_end,
+       DATE_ADD(opened, 30)                          AS plus_30d
+FROM loans
+WHERE status ILIKE 'APP%'</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+---------+-------+---+-------------------+----------------+----------+
+|loan_id|status_uc|   code|num|              month|days_to_year_end|  plus_30d|
++-------+---------+-------+---+-------------------+----------------+----------+
+|   L001| APPROVED|MA-L001|001|2026-01-01 00:00:00|             350|2026-02-14|
+|   L002| APPROVED|TX-L002|002|2026-02-01 00:00:00|             331|2026-03-05|
+|   L005| APPROVED|TX-L005|005|2026-03-01 00:00:00|             278|2026-04-27|
++-------+---------+-------+---+-------------------+----------------+----------+</pre></div><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas — .str and .dt accessors</span></div><pre><code class="language-python">d = loans[loans.status.str.upper().str.startswith("APP")].copy()
+d["status_uc"] = d.status.str.upper()
+d["code"] = d.state + "-" + d.loan_id
+d["num"] = d.loan_id.str[1:4]
+d["month"] = d.opened.dt.to_period("M").dt.to_timestamp()
+d["days_to_year_end"] = (pd.Timestamp("2026-12-31") - d.opened).dt.days
+d["plus_30d"] = d.opened + pd.Timedelta(days=30)
+print(d[["loan_id", "status_uc", "code", "num", "month", "days_to_year_end", "plus_30d"]])</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id status_uc     code  num      month  days_to_year_end   plus_30d
+0    L001  APPROVED  MA-L001  001 2026-01-01               350 2026-02-14
+1    L002  APPROVED  TX-L002  002 2026-02-01               331 2026-03-05
+4    L005  APPROVED  TX-L005  005 2026-03-01               278 2026-04-27</pre></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><p class="mb-0">SQL <code>SUBSTRING</code> is 1-based; Python slicing is 0-based (<code>str[1:4]</code> = characters 2–4). Spark's <code>DATEDIFF(end, start)</code> puts the end date first — the opposite of the <code>DATEDIFF(unit, start, end)</code> form used by Snowflake and SQL Server (section 14).</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="ddl" class="mb-5"><h2 class="section-title">12. Changing Data: CREATE, INSERT, UPDATE, DELETE, MERGE</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Reading SQL (SELECT) works on any Spark DataFrame. Changing data in place — <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> — needs a table format that supports it: <strong>Delta Lake</strong> (the Databricks default) or Iceberg. Plain Parquet/CSV tables only support <code>INSERT</code> and overwrites. The Delta statements below were not run here (they need a Delta table).</p></div></div><div class="table-responsive mb-3 bg-white"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:22%">SQL command</th><th style="width:26%">Spark SQL / Databricks</th><th style="width:26%">pandas equivalent</th><th style="width:26%">pandas API on Spark</th></tr></thead><tbody><tr><td><code>CREATE TEMP VIEW v AS SELECT …</code></td><td>Session-scoped name for a query</td><td>Just assign a variable</td><td>Assign a variable, or ps.sql</td></tr><tr><td><code>CREATE TABLE t AS SELECT …</code></td><td>Writes a managed table (Delta on Databricks)</td><td><code>df.to_parquet / to_sql</code></td><td><code>psdf.to_table('t')</code></td></tr><tr><td><code>INSERT INTO t SELECT …</code></td><td>Appends rows</td><td><code>pd.concat([t, new])</code></td><td><code>psdf.to_table('t', mode='append')</code></td></tr><tr><td><code>UPDATE t SET … WHERE …</code></td><td>Delta / Iceberg only</td><td><code>df.loc[mask, col] = value</code></td><td><code>psdf.loc[mask, col] = value</code> (in memory, then write)</td></tr><tr><td><code>DELETE FROM t WHERE …</code></td><td>Delta / Iceberg only</td><td><code>df = df[~mask]</code></td><td><code>psdf = psdf[~mask]</code></td></tr><tr><td><code>MERGE INTO t USING s …</code></td><td>Delta / Iceberg only — the upsert</td><td><code>combine_first / update / concat</code></td><td>Write with Spark SQL MERGE</td></tr><tr><td><code>DROP TABLE / VIEW</code></td><td><code>DROP TABLE IF EXISTS t</code></td><td><code>del df</code></td><td><code>del psdf</code></td></tr></tbody></table></div><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL on Databricks (Delta) — not run here</span></div><pre><code class="language-sql">CREATE OR REPLACE TABLE lending.loans AS SELECT * FROM staging_loans;
+
+UPDATE lending.loans SET status = 'approved' WHERE loan_id = 'L003';
+DELETE FROM lending.loans WHERE status = 'declined';
+
+MERGE INTO lending.loans AS t
+USING daily_updates AS s
+ON t.loan_id = s.loan_id
+WHEN MATCHED THEN UPDATE SET t.status = s.status, t.rate = s.rate
+WHEN NOT MATCHED THEN INSERT *;</code></pre></div><div class="step-box"><div class="step-bar">12.1 <span class="step-title">— The same UPDATE, DELETE and MERGE (upsert) in pandas</span></div><div class="step-body"><span class="tool-pill pill-pandas">pandas</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">pandas</span></div><pre><code class="language-python">t = loans[["loan_id", "status", "rate"]].copy()
+t.loc[t.loan_id == "L003", "status"] = "approved"          # UPDATE
+t = t[t.status != "declined"]                              # DELETE
+
+updates = pd.DataFrame({"loan_id": ["L002", "L007"],
+                        "status": ["closed", "approved"], "rate": [6.70, 6.90]})
+t = (pd.concat([t[~t.loan_id.isin(updates.loan_id)], updates])   # MERGE:
+       .sort_values("loan_id", ignore_index=True))                # replace matched, insert new
+print(t)</code></pre></div><div class="out-window"><div class="out-title">Output (produced by running the code above)</div><pre>  loan_id    status  rate
+0    L001  approved  6.25
+1    L002    closed  6.70
+2    L003  approved   NaN
+3    L005  approved  6.50
+4    L006    review  6.40
+5    L007  approved  6.90</pre></div></div></div><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark SQL</span></div><pre><code class="language-sql">SELECT * FROM (VALUES ('L002', 'closed', 6.70), ('L007', 'approved', 6.90)) AS updates(loan_id, status, rate)</code></pre></div><div class="out-window"><div class="out-title">Output of spark.sql(…).show()</div><pre>+-------+--------+----+
+|loan_id|  status|rate|
++-------+--------+----+
+|   L002|  closed|6.70|
+|   L007|approved|6.90|
++-------+--------+----+</pre></div><p>Inline tables with <code>VALUES</code> are handy for testing a MERGE source.</p><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="ansi" class="mb-5"><h2 class="section-title">13. Where Spark SQL Differs from ANSI SQL</h2><div class="card shadow-sm accent-blue mb-4"><div class="card-body"><p class="mb-0">Spark SQL follows ANSI SQL closely, especially with ANSI mode on, but inherits habits from Hive and adds its own conveniences. Each query below was run on this page's Spark session; the third column is the actual result.</p></div></div><div class="table-responsive mb-3 bg-white"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:13%">Nuance</th><th style="width:30%">Query</th><th style="width:22%">Spark result</th><th style="width:35%">Compared with ANSI / others</th></tr></thead><tbody><tr><td><strong>Integer division</strong></td><td><code>SELECT 7 / 2, 7 DIV 2</code></td><td><code>3.5, 3</code></td><td>In ANSI / PostgreSQL / SQL Server, 7 / 2 = 3. Spark's / always returns a fractional result; use DIV for integer division.</td></tr><tr><td><strong>Double quotes</strong></td><td><code>SELECT "state" FROM loans LIMIT 1</code></td><td><code>state</code></td><td>ANSI: double quotes delimit identifiers. Spark: a double-quoted text is a string literal (unless spark.sql.ansi.doubleQuotedIdentifiers=true). Quote identifiers with backticks.</td></tr><tr><td><strong>Backtick identifiers</strong></td><td><code>SELECT `loan_id` FROM loans LIMIT 1</code></td><td><code>L001</code></td><td>Backticks quote names with spaces or reserved words (MySQL style).</td></tr><tr><td><strong>Identifier case</strong></td><td><code>SELECT LOAN_ID, Loan_Id FROM loans LIMIT 1</code></td><td><code>L001, L001</code></td><td>Column names are case-insensitive (spark.sql.caseSensitive=false).</td></tr><tr><td><strong>NULL ordering</strong></td><td><code>SELECT rate FROM loans ORDER BY rate LIMIT 2</code></td><td><code>NULL; 6.25</code></td><td>Spark: NULLS FIRST for ASC, NULLS LAST for DESC. PostgreSQL, Oracle and Snowflake treat NULL as largest (the opposite).</td></tr><tr><td><strong>Invalid cast, ANSI on</strong></td><td><code>SELECT CAST('abc' AS INT)</code></td><td><code>ERROR: [CAST_INVALID_INPUT] The value 'abc' of the type "STRING" cannot be cast to "INT" because it is malformed.</code></td><td>With ANSI mode (spark.sql.ansi.enabled = true here; the default since Spark 4.0) bad casts fail.</td></tr><tr><td><strong>…use TRY_CAST</strong></td><td><code>SELECT TRY_CAST('abc' AS INT)</code></td><td><code>NULL</code></td><td>Returns NULL instead of failing. With ANSI mode off, CAST itself returns NULL silently.</td></tr><tr><td><strong>Integer overflow</strong></td><td><code>SELECT 2147483647 + 1</code></td><td><code>ERROR: [ARITHMETIC_OVERFLOW] overflow.</code></td><td>ANSI mode raises an error; with ANSI off it silently wraps to a negative number.</td></tr><tr><td><strong>String + NULL</strong></td><td><code>SELECT 'a' || NULL, concat_ws('-', 'a', NULL, 'b')</code></td><td><code>NULL, a-b</code></td><td>|| and concat return NULL if any input is NULL (as in ANSI); concat_ws skips NULLs.</td></tr><tr><td><strong>Null-safe equality</strong></td><td><code>SELECT NULL = NULL, NULL &lt;=&gt; NULL, NULL IS NOT DISTINCT FROM NULL</code></td><td><code>NULL, True, True</code></td><td><=> is Spark's shorthand for the ANSI IS NOT DISTINCT FROM.</td></tr><tr><td><strong>LIMIT vs FETCH FIRST</strong></td><td><code>SELECT loan_id FROM loans ORDER BY loan_id FETCH FIRST 2 ROWS ONLY</code></td><td><code>ERROR: [PARSE_SYNTAX_ERROR] Syntax error at or near 'FETCH'.</code></td><td>ANSI's FETCH FIRST n ROWS ONLY isn't accepted; Spark uses LIMIT n.</td></tr><tr><td><strong>Division by zero</strong></td><td><code>SELECT 5 / 0</code></td><td><code>ERROR: [DIVIDE_BY_ZERO] Division by zero.</code></td><td>ANSI mode raises DIVIDE_BY_ZERO; with ANSI off it returned NULL.</td></tr><tr><td><strong>…use TRY_DIVIDE</strong></td><td><code>SELECT TRY_DIVIDE(5, 0)</code></td><td><code>NULL</code></td><td>Returns NULL instead of failing.</td></tr><tr><td><strong>SELECT * EXCEPT</strong></td><td><code>SELECT * EXCEPT (rate, opened, status) FROM loans LIMIT 1</code></td><td><code>L001, 10, MA, 250000</code></td><td>Not ANSI. Snowflake spells it EXCLUDE.</td></tr><tr><td><strong>GROUP BY ALL</strong></td><td><code>SELECT state, COUNT(*) FROM loans GROUP BY ALL ORDER BY ALL LIMIT 2</code></td><td><code>CA, 1; MA, 2</code></td><td>Groups by every non-aggregate column; not ANSI.</td></tr><tr><td><strong>DATEDIFF argument order</strong></td><td><code>SELECT DATEDIFF(DATE'2026-01-31', DATE'2026-01-01'), DATEDIFF(DAY, DATE'2026-01-01', DATE'2026-01-31')</code></td><td><code>30, 30</code></td><td>Two-argument form is (end, start); the three-argument form (unit, start, end) matches Snowflake / SQL Server.</td></tr><tr><td><strong>IF</strong></td><td><code>SELECT IF(1 &lt; 2, 'yes', 'no')</code></td><td><code>yes</code></td><td>ANSI only has CASE WHEN; Spark adds IF(condition, then, else).</td></tr><tr><td><strong>IFF (Snowflake's spelling)</strong></td><td><code>SELECT IFF(1 &lt; 2, 'yes', 'no')</code></td><td><code>ERROR: [UNRESOLVED_ROUTINE] Cannot resolve routine `IFF` on search path [`system`.`builtin`, `system`.`session`, `spark_catalog`.`default`].</code></td><td>Not a Spark function — one of the first errors when Snowflake SQL is pasted into Spark.</td></tr><tr><td><strong>Arrays and LATERAL VIEW</strong></td><td><code>SELECT id, x FROM (SELECT 1 AS id, ARRAY(10, 20) AS xs) LATERAL VIEW EXPLODE(xs) t AS x</code></td><td><code>1, 10; 1, 20</code></td><td>Hive-style; ANSI uses UNNEST, Snowflake uses LATERAL FLATTEN.</td></tr><tr><td><strong>Implicit string → number</strong></td><td><code>SELECT '10' + 5</code></td><td><code>15</code></td><td>Spark casts the string for you; strict ANSI databases may refuse.</td></tr></tbody></table></div><div class="card shadow-sm accent-red mb-4"><div class="card-body"><p class="mb-0"><strong>Check ANSI mode before you migrate code.</strong> Older Spark versions and Databricks runtimes ran with <code>spark.sql.ansi.enabled=false</code>, where bad casts, overflows and invalid dates quietly became NULL or wrapped around. The same query can fail after an upgrade. <code>SET spark.sql.ansi.enabled</code> shows the current value; <code>TRY_CAST</code>, <code>TRY_DIVIDE</code> and <code>TRY_TO_NUMBER</code> make intent explicit.</p></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="snowflake-dialect" class="mb-5"><h2 class="section-title">14. Databricks SQL vs Snowflake SQL</h2><div class="card shadow-sm accent-purple mb-4"><div class="card-body"><p class="mb-0">Databricks SQL is Spark SQL plus Databricks features (Unity Catalog, Delta, SQL warehouses). Snowflake SQL is a separate dialect. Both are close to ANSI for everyday SELECTs, but the differences below bite when a query is moved from one to the other. This table is background knowledge; Snowflake isn't available in this environment, so these were not run.</p></div></div><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:22%">Topic</th><th style="width:39%">Databricks / Spark SQL</th><th style="width:39%">Snowflake SQL</th></tr></thead><tbody><tr><td>Unquoted identifiers</td><td>Case-insensitive, stored as written</td><td>Folded to UPPER CASE (loan_id is stored as LOAN_ID)</td></tr><tr><td>Quoting identifiers</td><td><code>`My Column`</code></td><td><code>"My Column"</code> — and then case-sensitive</td></tr><tr><td>Double-quoted text</td><td>A string literal</td><td>An identifier</td></tr><tr><td>Drop columns from *</td><td><code>SELECT * EXCEPT (a, b)</code></td><td><code>SELECT * EXCLUDE (a, b)</code> (also RENAME, REPLACE)</td></tr><tr><td>Conditional</td><td><code>IF(c, a, b)</code>, CASE</td><td><code>IFF(c, a, b)</code>, CASE</td></tr><tr><td>Add to a date</td><td><code>date_add(d, 7)</code>, <code>dateadd(DAY, 7, d)</code></td><td><code>DATEADD(day, 7, d)</code></td></tr><tr><td>Difference of dates</td><td><code>datediff(end, start)</code> or <code>datediff(DAY, start, end)</code></td><td><code>DATEDIFF(day, start, end)</code></td></tr><tr><td>7 / 2</td><td>3.5 (DOUBLE)</td><td>3.500000 (NUMBER)</td></tr><tr><td>Default NULL order (ASC)</td><td>NULLS FIRST</td><td>NULLS LAST (NULL is the largest value)</td></tr><tr><td>Top N</td><td><code>LIMIT n</code></td><td><code>LIMIT n</code> or <code>SELECT TOP n</code></td></tr><tr><td>QUALIFY</td><td>Supported</td><td>Supported</td></tr><tr><td>Semi-structured data</td><td>STRUCT / ARRAY / MAP types, VARIANT; <code>explode</code> / LATERAL VIEW</td><td>VARIANT, OBJECT, ARRAY; <code>col:path::type</code>, <code>LATERAL FLATTEN</code></td></tr><tr><td>Integer types</td><td>INT, BIGINT, DECIMAL(p,s)</td><td>NUMBER(38,0) behind INT / BIGINT</td></tr><tr><td>Timestamps</td><td>TIMESTAMP (session time zone) and TIMESTAMP_NTZ</td><td>TIMESTAMP_NTZ / _LTZ / _TZ; plain TIMESTAMP maps to one of them by setting</td></tr><tr><td>Time travel</td><td><code>VERSION AS OF 3</code>, <code>TIMESTAMP AS OF '…'</code></td><td><code>AT(TIMESTAMP =&gt; …)</code>, <code>BEFORE(STATEMENT =&gt; …)</code></td></tr><tr><td>Upsert</td><td><code>MERGE INTO</code> (Delta)</td><td><code>MERGE INTO</code></td></tr><tr><td>Identity columns</td><td><code>GENERATED ALWAYS AS IDENTITY</code></td><td><code>AUTOINCREMENT</code> / <code>IDENTITY</code>, sequences</td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="databricks-snowflake" class="mb-5"><h2 class="section-title">15. A Databricks Job That Uses Snowflake: Which SQL?</h2><div class="card shadow-sm accent-green mb-4"><div class="card-body"><h5>Should the SQL be Snowflake SQL or Databricks SQL?</h5><p class="mb-0"><strong>Short answer: write each SQL statement in the dialect of the engine that executes it.</strong> SQL text that is sent to Snowflake must be Snowflake SQL. SQL run by <code>spark.sql(…)</code> on the Databricks cluster — including SQL over DataFrames that were read from Snowflake — must be Databricks (Spark) SQL. A single Databricks job often contains both, so label each statement by where it runs.</p></div></div><div class="table-responsive mb-3 bg-white"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:38%">How the job touches Snowflake</th><th style="width:34%">Who executes the SQL</th><th style="width:28%">Dialect to write</th></tr></thead><tbody><tr><td>Spark Snowflake connector with the <code>query</code> option</td><td>Snowflake (the text is sent as-is)</td><td><strong>Snowflake SQL</strong></td></tr><tr><td>Connector with <code>dbtable</code>, then DataFrame code or <code>spark.sql</code> over a temp view</td><td>Databricks; the connector translates supported filters, projections, joins and aggregates into Snowflake SQL (query pushdown)</td><td><strong>Databricks SQL</strong> — the translation is automatic</td></tr><tr><td><code>Utils.runQuery(options, …)</code> for DDL / DML (MERGE, CREATE, TRUNCATE) in Snowflake</td><td>Snowflake</td><td><strong>Snowflake SQL</strong></td></tr><tr><td><code>preactions</code> / <code>postactions</code> options on a connector write</td><td>Snowflake, before / after the load</td><td><strong>Snowflake SQL</strong></td></tr><tr><td>Snowflake Python connector or Snowpark called from the job</td><td>Snowflake</td><td><strong>Snowflake SQL</strong></td></tr><tr><td>Lakehouse Federation: Snowflake mounted as a foreign catalog, queried with <code>spark.sql</code></td><td>Databricks, pushing parts down to Snowflake</td><td><strong>Databricks SQL</strong></td></tr><tr><td>Writing a DataFrame to Snowflake (<code>df.write.format('snowflake')</code>)</td><td>Connector stages files and loads them</td><td>No SQL — but check column-name case</td></tr></tbody></table></div><div class="row g-3"><div class="col-xl-6"><span class="tool-pill pill-snow">Snowflake</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Text sent to Snowflake — Snowflake SQL (not run)</span></div><pre><code class="language-python">sf = {"sfURL": "acme.snowflakecomputing.com",
+      "sfUser": dbutils.secrets.get("snowflake", "user"),
+      "sfPassword": dbutils.secrets.get("snowflake", "password"),
+      "sfDatabase": "LENDING", "sfSchema": "CORE", "sfWarehouse": "ETL_WH"}
+
+big = (spark.read.format("snowflake").options(**sf)
+       .option("query", '''
+           SELECT loan_id, IFF(amount &gt;= 400000, 'jumbo', 'std') AS band,
+                  DATEDIFF(day, opened, CURRENT_DATE()) AS age_days
+           FROM loans
+           QUALIFY ROW_NUMBER() OVER (PARTITION BY state
+                                      ORDER BY amount DESC) &lt;= 10''')
+       .load())
+
+# DDL / DML executed inside Snowflake
+sc._jvm.net.snowflake.spark.snowflake.Utils.runQuery(
+    sf, "MERGE INTO LOANS t USING LOANS_STAGE s ON t.LOAN_ID = s.LOAN_ID "
+        "WHEN MATCHED THEN UPDATE SET t.STATUS = s.STATUS")</code></pre></div></div><div class="col-xl-6"><span class="tool-pill pill-spark">PySpark / Spark SQL</span><div class="code-window"><div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">Spark runs it — Databricks SQL (not run)</span></div><pre><code class="language-python">loans = (spark.read.format("snowflake").options(**sf)
+         .option("dbtable", "LOANS").load())
+loans.createOrReplaceTempView("sf_loans")
+
+result = spark.sql('''
+    SELECT state, COUNT(*) AS n, SUM(amount) AS total
+    FROM sf_loans
+    WHERE opened &gt;= date_add(current_date(), -90)
+    GROUP BY state
+''')   # pushed down to Snowflake as Snowflake SQL where possible
+
+# Lakehouse Federation (Unity Catalog foreign catalog)
+spark.sql("SELECT * FROM snowflake_cat.core.loans WHERE amount &gt; 400000")</code></pre></div></div></div><div class="card shadow-sm accent-yellow mb-4"><div class="card-body"><h5>Nuances when the two meet</h5><ul class="mb-0"><li><strong>Column names come back in UPPER CASE</strong> from Snowflake (LOAN_ID). Spark matches them case-insensitively, but pandas code after <code>toPandas()</code> does not.</li><li><strong>NULL ordering differs</strong> (section 14): a Top-N moved between engines can return different rows. Always write <code>NULLS FIRST / LAST</code> explicitly.</li><li><strong>Time zones:</strong> align the Spark session time zone with Snowflake's TIMESTAMP_LTZ / NTZ settings, or timestamps shift when they cross.</li><li><strong>Decide where the heavy work happens.</strong> If the data lives in Snowflake, filtering and aggregating there (a Snowflake SQL <code>query</code>, or pushdown) moves less data than copying whole tables into Spark.</li><li><strong>Portability:</strong> for SQL you want to run on both, stick to the common subset (CASE instead of IF / IFF, explicit NULLS ordering, no EXCEPT / EXCLUDE, CAST with explicit types) and test on both engines.</li><li><strong>Secrets:</strong> read Snowflake credentials from a Databricks secret scope, never inline.</li></ul></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+<section id="cheatsheet" class="mb-5"><h2 class="section-title">16. Cheat Sheet</h2><div class="card shadow-sm mb-4"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered align-middle mb-0 "><thead><tr><th style="width:18%">SQL</th><th style="width:27%">pandas</th><th style="width:27%">pandas API on Spark</th><th style="width:28%">PySpark DataFrame API</th></tr></thead><tbody><tr><td><code>SELECT a, b</code></td><td><code>df[['a','b']]</code></td><td><code>psdf[['a','b']]</code></td><td><code>df.select('a','b')</code></td></tr><tr><td><code>WHERE x &gt; 5</code></td><td><code>df[df.x &gt; 5]</code></td><td><code>psdf[psdf.x &gt; 5]</code></td><td><code>df.filter('x &gt; 5')</code></td></tr><tr><td><code>ORDER BY x DESC</code></td><td><code>sort_values('x', ascending=False)</code></td><td><code>sort_values(…)</code></td><td><code>orderBy(F.desc('x'))</code></td></tr><tr><td><code>LIMIT 10</code></td><td><code>head(10)</code></td><td><code>head(10)</code></td><td><code>limit(10)</code></td></tr><tr><td><code>DISTINCT</code></td><td><code>drop_duplicates()</code></td><td><code>drop_duplicates()</code></td><td><code>distinct()</code></td></tr><tr><td><code>GROUP BY k</code></td><td><code>groupby('k').agg(…)</code></td><td><code>groupby('k').agg(…)</code></td><td><code>groupBy('k').agg(…)</code></td></tr><tr><td><code>HAVING</code></td><td>filter after groupby</td><td>filter after groupby</td><td><code>filter after agg</code></td></tr><tr><td><code>JOIN</code></td><td><code>merge(…, how=…)</code></td><td><code>merge(…, how=…)</code></td><td><code>join(…, how=…)</code></td></tr><tr><td><code>UNION ALL</code></td><td><code>pd.concat</code></td><td><code>ps.concat</code></td><td><code>unionByName</code></td></tr><tr><td><code>CASE WHEN</code></td><td><code>np.select / np.where</code></td><td><code>.loc assignment / ps.sql</code></td><td><code>F.when().otherwise()</code></td></tr><tr><td><code>ROW_NUMBER() OVER</code></td><td><code>groupby().rank('first')</code></td><td><code>groupby().rank('first')</code></td><td><code>F.row_number().over(w)</code></td></tr><tr><td><code>COALESCE</code></td><td><code>fillna / combine_first</code></td><td><code>fillna</code></td><td><code>F.coalesce</code></td></tr><tr><td><code>Run SQL text</code></td><td>DuckDB / SQLite</td><td><code>ps.sql(…)</code></td><td><code>spark.sql(…)</code></td></tr></tbody></table></div></div></div><p class="back-to-top mt-2"><a href="#toc">↑ Back to Table of Contents</a></p></section>
+</main>
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+  <a href="../index.html" class="text-white text-decoration-underline">Home</a> &middot;
+  <a href="DATA-FILE-TYPES.html" class="text-white text-decoration-underline">Data File Types</a> &middot;
+  <a href="../contactus.html" class="text-white text-decoration-underline">Contact Us</a>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>
